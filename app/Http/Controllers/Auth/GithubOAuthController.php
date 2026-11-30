@@ -29,7 +29,7 @@ final class GithubOAuthController
         if (config('services.github.client_id') === null
             || config('services.github.client_id') === '') {
             return redirect('/login')->withErrors([
-                'github' => 'GitHub OAuth is not configured. Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in .env.',
+                'github' => 'El inicio de sesión con GitHub no está configurado. Define GITHUB_CLIENT_ID y GITHUB_CLIENT_SECRET en .env.',
             ]);
         }
 
@@ -66,12 +66,11 @@ final class GithubOAuthController
 
             return $this->redirectAfterFailure(
                 $intent,
-                'GitHub authentication failed. Verify GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and that the registered callback URL matches your APP_URL. (Detail: '.$e->getMessage().')',
+                'No se ha podido iniciar sesión con GitHub. Comprueba GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET y que la URL de retorno registrada coincida con tu APP_URL.',
             );
         }
 
         $githubId = (string) $ghUser->getId();
-        $email = $ghUser->getEmail() ?? null;
         $name = $ghUser->getName() ?? $ghUser->getNickname() ?? 'GitHub user';
         $avatar = $ghUser->getAvatar();
         $login = $ghUser->getNickname();
@@ -88,7 +87,7 @@ final class GithubOAuthController
                 ->first();
             if ($existing !== null) {
                 return redirect('/settings/profile')->withErrors([
-                    'github' => 'This GitHub account is already linked to another user.',
+                    'github' => 'Esta cuenta de GitHub ya está vinculada a otro usuario.',
                 ]);
             }
 
@@ -101,31 +100,30 @@ final class GithubOAuthController
             return redirect('/settings/profile')->with('status', 'github-linked');
         }
 
-        // Sign-in only — never auto-create accounts. A workspace owner
-        // must invite the user (creating their User row) before they can
-        // log in with GitHub.
+        // Sign-in only — never auto-create accounts, and never adopt an
+        // account by matching emails: the user links GitHub explicitly from
+        // their profile while signed in (intent=connect above).
         $user = User::query()->where('github_id', $githubId)->first();
-
-        if ($user === null && $email !== null) {
-            // Existing user with the same email but no GitHub link yet:
-            // adopt the link on first sign-in. We do NOT create new users.
-            $user = User::query()->where('email', $email)->first();
-            if ($user !== null) {
-                $user->forceFill([
-                    'github_id' => $githubId,
-                    'github_login' => $login,
-                    'github_avatar_url' => $avatar,
-                ])->save();
-            }
-        }
 
         if ($user === null) {
             return redirect('/login')->withErrors([
-                'github' => "No account in this workspace matches GitHub user @{$login}. Ask an admin to invite you first.",
+                'github' => "No hay ninguna cuenta vinculada al usuario de GitHub @{$login}. Entra con tu email y contraseña y vincula GitHub desde tu perfil.",
             ]);
         }
 
+        // Honour two-factor authentication exactly like the password login:
+        // hand over to Fortify's challenge instead of logging in directly.
+        if ($user->two_factor_secret !== null && $user->two_factor_confirmed_at !== null) {
+            $request->session()->put([
+                'login.id' => $user->getKey(),
+                'login.remember' => true,
+            ]);
+
+            return redirect()->route('two-factor.login');
+        }
+
         Auth::login($user, remember: true);
+        $request->session()->regenerate();
 
         return redirect()->intended('/issues');
     }

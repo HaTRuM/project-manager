@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Modules\Integrations\Github\Models\GithubInstallation;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
+use App\Modules\Workspaces\Models\WorkspaceMember;
 
 beforeEach(function () {
     $fix = makeWorkspaceFixture();
@@ -14,7 +16,7 @@ beforeEach(function () {
 });
 
 describe('GithubAppController::install', function () {
-    it('redirects to the configured install url with the workspace slug as state', function () {
+    it('redirects to the install url with a one-time nonce bound to the session', function () {
         config()->set('services.github_app.install_url', 'https://github.com/apps/example/installations/new');
 
         $response = $this->actingAs($this->user)
@@ -22,8 +24,29 @@ describe('GithubAppController::install', function () {
             ->get(route('github-app.install'));
 
         $response->assertRedirect();
-        expect($response->headers->get('Location'))->toContain('github.com/apps/example/installations/new');
-        expect($response->headers->get('Location'))->toContain('state='.urlencode($this->workspace->slug));
+        $location = $response->headers->get('Location');
+        expect($location)->toContain('github.com/apps/example/installations/new');
+        expect($location)->not->toContain('state='.urlencode($this->workspace->slug));
+
+        $pending = session('github_app_install_state');
+        expect($pending['workspace_id'])->toBe($this->workspace->id);
+        expect($location)->toContain('state='.$pending['nonce']);
+    });
+
+    it('refuses to start an install for a non-admin member', function () {
+        $member = User::factory()->create();
+        WorkspaceMember::query()->create([
+            'workspace_id' => $this->workspace->id, 'user_id' => $member->id,
+            'role' => 'member', 'joined_at' => now(),
+        ]);
+
+        $this->actingAs($member)
+            ->withSession(['current_workspace_id' => $this->workspace->id])
+            ->get(route('github-app.install'))
+            ->assertRedirect('/workspace/github')
+            ->assertSessionHasErrors('github_app');
+
+        expect(session('github_app_install_state'))->toBeNull();
     });
 
     it('falls back to https://github.com/apps when no install url and no app name are configured', function () {
@@ -36,6 +59,77 @@ describe('GithubAppController::install', function () {
 
         $response->assertRedirect();
         expect($response->headers->get('Location'))->toContain('github.com/apps');
+    });
+});
+
+describe('GithubAppController::installCallback', function () {
+    it('records the installation when the state matches the session nonce', function () {
+        $this->actingAs($this->user)
+            ->withSession([
+                'current_workspace_id' => $this->workspace->id,
+                'github_app_install_state' => ['nonce' => 'n0nce', 'workspace_id' => $this->workspace->id],
+            ])
+            ->get('/gh/install/callback?installation_id=555&setup_action=install&state=n0nce')
+            ->assertRedirect();
+
+        expect(GithubInstallation::query()->where('installation_id', '555')->value('workspace_id'))
+            ->toBe($this->workspace->id);
+        expect(session('github_app_install_state'))->toBeNull();
+    });
+
+    it('ignores a workspace slug passed as state (no nonce in session)', function () {
+        $this->actingAs($this->user)
+            ->withSession(['current_workspace_id' => $this->workspace->id])
+            ->get('/gh/install/callback?installation_id=556&state='.$this->workspace->slug)
+            ->assertSessionHasErrors('github_app');
+
+        expect(GithubInstallation::query()->where('installation_id', '556')->exists())->toBeFalse();
+    });
+
+    it('never moves an installation that belongs to another workspace', function () {
+        $other = makeWorkspaceFixture();
+        GithubInstallation::query()->create([
+            'workspace_id' => $other['workspace']->id, 'installation_id' => '777',
+            'account_login' => 'victim', 'account_type' => 'Organization', 'repository_selection' => 'all',
+        ]);
+
+        $this->actingAs($this->user)
+            ->withSession([
+                'current_workspace_id' => $this->workspace->id,
+                'github_app_install_state' => ['nonce' => 'n0nce', 'workspace_id' => $this->workspace->id],
+            ])
+            ->get('/gh/install/callback?installation_id=777&state=n0nce')
+            ->assertSessionHasErrors('github_app');
+
+        expect(GithubInstallation::query()->where('installation_id', '777')->value('workspace_id'))
+            ->toBe($other['workspace']->id);
+    });
+
+    it('accepts a stateless update for an installation the workspace already owns', function () {
+        GithubInstallation::query()->create([
+            'workspace_id' => $this->workspace->id, 'installation_id' => '888',
+            'account_login' => 'me', 'account_type' => 'Organization', 'repository_selection' => 'all',
+        ]);
+
+        $this->actingAs($this->user)
+            ->withSession(['current_workspace_id' => $this->workspace->id])
+            ->get('/gh/install/callback?installation_id=888&setup_action=update')
+            ->assertRedirect('/workspace/github?status=updated');
+    });
+});
+
+describe('GithubAppController::reconcile', function () {
+    it('is forbidden for non-admin members', function () {
+        $member = User::factory()->create();
+        WorkspaceMember::query()->create([
+            'workspace_id' => $this->workspace->id, 'user_id' => $member->id,
+            'role' => 'guest', 'joined_at' => now(),
+        ]);
+
+        $this->actingAs($member)
+            ->withSession(['current_workspace_id' => $this->workspace->id])
+            ->post('/gh/reconcile')
+            ->assertSessionHasErrors('github_app');
     });
 });
 

@@ -10,11 +10,13 @@ use App\Modules\Integrations\Github\GithubWebhookHandler;
 use App\Modules\Integrations\Github\LinkPullRequestAction;
 use App\Modules\Integrations\Github\Models\GithubInstallation;
 use App\Modules\Workspaces\Models\Workspace;
+use App\Modules\Workspaces\Models\WorkspaceMember;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Handles the install round-trip with GitHub plus the webhook endpoint.
@@ -25,6 +27,8 @@ use Illuminate\Support\Facades\Log;
  */
 final class GithubAppController
 {
+    private const STATE_SESSION_KEY = 'github_app_install_state';
+
     public function __construct(
         private readonly GithubAppService $github,
         private readonly GithubWebhookHandler $webhook,
@@ -35,9 +39,21 @@ final class GithubAppController
     public function install(Request $request): RedirectResponse
     {
         $workspace = $this->currentWorkspace();
-        $state = $workspace?->slug ?? '';
+        if ($workspace === null || ! $this->isWorkspaceAdmin($workspace)) {
+            return redirect('/workspace/github')->withErrors([
+                'github_app' => 'Solo los administradores pueden instalar la GitHub App.',
+            ]);
+        }
 
-        return redirect()->away($this->github->installUrl($state));
+        // One-time nonce bound to this session and workspace. The callback
+        // only trusts the workspace stored here, never one from the URL.
+        $nonce = Str::random(40);
+        $request->session()->put(self::STATE_SESSION_KEY, [
+            'nonce' => $nonce,
+            'workspace_id' => $workspace->id,
+        ]);
+
+        return redirect()->away($this->github->installUrl($nonce));
     }
 
     public function installCallback(Request $request): RedirectResponse
@@ -48,20 +64,42 @@ final class GithubAppController
 
         if ($installationId === '') {
             return redirect('/workspace/github')->withErrors([
-                'github_app' => 'GitHub did not return an installation_id.',
+                'github_app' => 'GitHub no ha devuelto un installation_id.',
             ]);
         }
 
+        $pending = $request->session()->pull(self::STATE_SESSION_KEY);
         $workspace = null;
-        if ($state !== '') {
-            $workspace = Workspace::query()->where('slug', $state)->first();
+        if (is_array($pending)
+            && is_string($pending['nonce'] ?? null)
+            && $state !== ''
+            && hash_equals($pending['nonce'], $state)) {
+            $workspace = Workspace::query()->find($pending['workspace_id'] ?? null);
         }
-        if ($workspace === null) {
-            $workspace = $this->currentWorkspace();
+        $owner = GithubInstallation::query()
+            ->where('installation_id', $installationId)
+            ->value('workspace_id');
+
+        // Updates made on github.com come back without our state. Accept
+        // them only for an installation this workspace already owns.
+        if ($workspace === null && $owner !== null) {
+            $current = $this->currentWorkspace();
+            if ($current !== null && (int) $current->id === (int) $owner) {
+                $workspace = $current;
+            }
         }
-        if ($workspace === null) {
+
+        if ($workspace === null || ! $this->isWorkspaceAdmin($workspace)) {
             return redirect('/workspace/github')->withErrors([
-                'github_app' => 'No active workspace to attach the installation to.',
+                'github_app' => 'La instalación no se ha podido verificar. Vuelve a iniciarla desde Ajustes → GitHub.',
+            ]);
+        }
+
+        // Never move an installation that already belongs to another
+        // workspace: installation ids are guessable.
+        if ($owner !== null && (int) $owner !== (int) $workspace->id) {
+            return redirect('/workspace/github')->withErrors([
+                'github_app' => 'Esa instalación ya está vinculada a otro espacio de trabajo.',
             ]);
         }
 
@@ -113,7 +151,7 @@ final class GithubAppController
         $workspace = $this->currentWorkspace();
         if ($workspace === null) {
             return redirect('/workspace/github')->withErrors([
-                'github_app' => 'No active workspace.',
+                'github_app' => 'No hay un espacio de trabajo activo.',
             ]);
         }
 
@@ -124,7 +162,7 @@ final class GithubAppController
 
         if ($installations->isEmpty()) {
             return redirect('/workspace/github')->withErrors([
-                'github_app' => 'No active installations for this workspace.',
+                'github_app' => 'Este espacio de trabajo no tiene instalaciones activas.',
             ]);
         }
 
@@ -168,16 +206,21 @@ final class GithubAppController
     public function reconcile(Request $request): RedirectResponse
     {
         $workspace = $this->currentWorkspace();
+        if ($workspace !== null && ! $this->isWorkspaceAdmin($workspace)) {
+            return redirect('/workspace/github')->withErrors([
+                'github_app' => 'Solo los administradores pueden recuperar instalaciones.',
+            ]);
+        }
         if ($workspace === null) {
             return redirect('/workspace/github')->withErrors([
-                'github_app' => 'No active workspace.',
+                'github_app' => 'No hay un espacio de trabajo activo.',
             ]);
         }
 
         $installations = $this->github->listInstallations();
         if ($installations === null) {
             return redirect('/workspace/github')->withErrors([
-                'github_app' => 'GitHub App is not configured (missing app id or private key).',
+                'github_app' => 'La GitHub App no está configurada (falta el app id o la clave privada).',
             ]);
         }
 
@@ -349,6 +392,16 @@ final class GithubAppController
         if ($updates !== []) {
             $installation->forceFill($updates)->save();
         }
+    }
+
+    private function isWorkspaceAdmin(Workspace $workspace): bool
+    {
+        $role = WorkspaceMember::query()
+            ->where('workspace_id', $workspace->id)
+            ->where('user_id', auth()->id())
+            ->value('role');
+
+        return in_array($role, ['owner', 'admin'], true);
     }
 
     private function currentWorkspace(): ?Workspace

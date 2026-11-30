@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 
 marked.setOptions({
@@ -5,8 +6,6 @@ marked.setOptions({
     breaks: true,
 });
 
-const RAW_HTML_RE = /<\/?(script|iframe|object|embed|style)[^>]*>/gi;
-const ON_ATTR_RE = /\son\w+="[^"]*"/gi;
 const TABLE_RE = /<table\b[\s\S]*?<\/table>/gi;
 
 const ISSUE_REF_RE = /\b([A-Z][A-Z0-9]*-\d+)\b/g;
@@ -27,18 +26,23 @@ function wrapIssueRefs(html: string): string {
     return parts
         .map((part) => {
             const isTag = i++ % 2 === 1;
+
             if (isTag) {
                 if (CODE_OPEN_RE.test(part)) {
                     inCode++;
                 }
+
                 if (CODE_CLOSE_RE.test(part)) {
                     inCode = Math.max(0, inCode - 1);
                 }
+
                 return part;
             }
+
             if (inCode > 0) {
                 return part;
             }
+
             return part.replace(ISSUE_REF_RE, '<<ISSUE-REF:$1>>');
         })
         .join('');
@@ -50,8 +54,7 @@ function wrapIssueRefs(html: string): string {
  * Strip the wrapper before markdown parsing so the inner identifier is left
  * as a plain LAM-XXX token that wrapIssueRefs() then tags as a hover-card ref.
  */
-const REPO_ISSUE_TAG_RE =
-    /<issue\b[^>]*>([A-Z][A-Z0-9]*-\d+)<\/issue>/g;
+const REPO_ISSUE_TAG_RE = /<issue\b[^>]*>([A-Z][A-Z0-9]*-\d+)<\/issue>/g;
 
 /**
  * Defensive scrub for the repo-MCP truncation marker that may appear in
@@ -59,6 +62,40 @@ const REPO_ISSUE_TAG_RE =
  */
 const TRUNCATION_MARKER_RE =
     /\s*\(truncated,\s*use\s*`?get_(?:issue|project)`?\s*for\s*full\s*description\)\s*/gi;
+
+// Descriptions and comments are written by any member (and by MCP tokens),
+// so the rendered HTML goes through DOMPurify before it reaches v-html.
+// The default URI policy drops javascript:/data: links; on top of that we
+// forbid embeds/forms and make external links open safely.
+DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+    if (node.tagName === 'A' && node.getAttribute('href')) {
+        node.setAttribute('target', '_blank');
+        node.setAttribute('rel', 'noopener noreferrer nofollow');
+    }
+
+    if (node.tagName === 'INPUT' && node.getAttribute('type') !== 'checkbox') {
+        node.remove();
+    }
+});
+
+export function sanitizeHtml(html: string): string {
+    return DOMPurify.sanitize(html, {
+        USE_PROFILES: { html: true },
+        FORBID_TAGS: [
+            'style',
+            'form',
+            'button',
+            'textarea',
+            'select',
+            'iframe',
+            'object',
+            'embed',
+            'svg',
+            'math',
+        ],
+        FORBID_ATTR: ['style'],
+    });
+}
 
 export function renderMarkdown(source: string | null | undefined): string {
     if (!source) {
@@ -69,7 +106,7 @@ export function renderMarkdown(source: string | null | undefined): string {
         .replace(TRUNCATION_MARKER_RE, '')
         .replace(REPO_ISSUE_TAG_RE, '$1');
     const html = marked.parse(preprocessed, { async: false }) as string;
-    const sanitized = html.replace(RAW_HTML_RE, '').replace(ON_ATTR_RE, '');
+    const sanitized = sanitizeHtml(html);
 
     const withTables = sanitized.replace(
         TABLE_RE,

@@ -27,6 +27,11 @@ final class PlanRawController
         return response($plan->content, SymfonyResponse::HTTP_OK, [
             'Content-Type' => $contentType,
             'X-Content-Type-Options' => 'nosniff',
+            // Plan HTML is written by MCP clients. `sandbox` gives the
+            // document an opaque origin even when opened directly (not just
+            // inside the sandboxed iframe), so its scripts cannot read the
+            // app's cookies or call the app as the signed-in user.
+            'Content-Security-Policy' => "sandbox allow-scripts allow-popups; frame-ancestors 'self'",
         ]);
     }
 }

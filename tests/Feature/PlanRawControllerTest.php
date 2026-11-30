@@ -20,7 +20,8 @@ it('serves the raw plan body to a workspace member', function () {
     $this->actingAs($fix['user'])
         ->get("/plans/{$plan->id}/raw")
         ->assertOk()
-        ->assertSee('hi');
+        ->assertSee('hi')
+        ->assertHeader('Content-Security-Policy', "sandbox allow-scripts allow-popups; frame-ancestors 'self'");
 });
 
 it('denies a non-member', function () {
