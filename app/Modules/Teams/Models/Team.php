@@ -9,6 +9,7 @@ use App\Modules\Issues\Models\Issue;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Team extends Model
 {
@@ -49,5 +50,31 @@ class Team extends Model
     public function issues(): HasMany
     {
         return $this->hasMany(Issue::class);
+    }
+
+    /**
+     * Reserve the next issue number for this team.
+     *
+     * The counter is bumped with a single `issue_counter = issue_counter + 1`
+     * in SQL and read back under a row lock inside the same transaction, so
+     * concurrent creates can never hand out the same number (the UPDATE holds
+     * the row lock until the caller's transaction commits). Call it from
+     * inside the transaction that inserts the issue.
+     */
+    public function claimNextIssueNumber(): int
+    {
+        return DB::transaction(function (): int {
+            static::query()->withoutGlobalScopes()->whereKey($this->getKey())->increment('issue_counter');
+
+            $next = (int) static::query()->withoutGlobalScopes()
+                ->whereKey($this->getKey())
+                ->lockForUpdate()
+                ->value('issue_counter');
+
+            $this->setAttribute('issue_counter', $next);
+            $this->syncOriginalAttribute('issue_counter');
+
+            return $next;
+        });
     }
 }

@@ -207,9 +207,7 @@ class IssuesCreate extends Tool
         $description = $this->composeDescription($data['description'] ?? null, $criteria);
 
         $issue = DB::transaction(function () use ($team, $workspace, $user, $stateId, $assigneeId, $projectId, $milestoneId, $cycleId, $parentId, $description, $data) {
-            $team->refresh();
-            $next = ((int) $team->issue_counter) + 1;
-            $team->update(['issue_counter' => $next]);
+            $next = $team->claimNextIssueNumber();
 
             return Issue::create([
                 'workspace_id' => $workspace->id,

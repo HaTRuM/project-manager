@@ -12,6 +12,8 @@ use App\Modules\Workspaces\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -37,24 +39,28 @@ final class IssueWriteController
             abort(401);
         }
 
-        $data = $request->validate([
-            'title' => 'required|string|max:500',
-            'team_key' => 'required|string|max:16',
-            'state_id' => 'nullable|integer|exists:workflow_states,id',
-            'priority' => 'nullable|integer|min:0|max:4',
-            'description' => 'nullable|string',
-            'project_id' => 'nullable|integer|exists:projects,id',
-            'cycle_id' => 'nullable|integer|exists:cycles,id',
-            'assignee_user_id' => 'nullable|integer|exists:users,id',
-        ]);
+        $teamKey = $request->validate(['team_key' => 'required|string|max:16'])['team_key'];
 
         $team = Team::query()
             ->where('workspace_id', $workspace->id)
-            ->where('key', strtoupper($data['team_key']))
+            ->where('key', strtoupper($teamKey))
             ->first();
         if ($team === null) {
             throw new NotFoundHttpException('Team not found.');
         }
+
+        $scoped = $this->scopedRules($workspace, $team);
+
+        $data = $request->validate([
+            'title' => 'required|string|max:500',
+            'team_key' => 'required|string|max:16',
+            'state_id' => ['nullable', 'integer', $scoped['state']],
+            'priority' => 'nullable|integer|min:0|max:4',
+            'description' => 'nullable|string',
+            'project_id' => ['nullable', 'integer', $scoped['project']],
+            'cycle_id' => ['nullable', 'integer', $scoped['cycle']],
+            'assignee_user_id' => ['nullable', 'integer', $scoped['assignee']],
+        ]);
 
         $stateId = $data['state_id'] ?? null;
         if ($stateId === null) {
@@ -65,9 +71,7 @@ final class IssueWriteController
         }
 
         $issue = DB::transaction(function () use ($team, $workspace, $user, $stateId, $data): Issue {
-            $team->refresh();
-            $next = ((int) $team->issue_counter) + 1;
-            $team->update(['issue_counter' => $next]);
+            $next = $team->claimNextIssueNumber();
 
             $issue = Issue::create([
                 'workspace_id' => $workspace->id,
@@ -96,19 +100,20 @@ final class IssueWriteController
     public function update(Request $request, string $identifier): RedirectResponse
     {
         $issue = $this->resolveIssue($identifier);
+        $scoped = $this->scopedRules($this->workspace(), $issue->team()->firstOrFail());
 
         $data = $request->validate([
             'title' => 'sometimes|required|string|max:500',
             'description' => 'sometimes|nullable|string',
             'workflow_state_id' => 'sometimes|integer|exists:workflow_states,id',
             'priority' => 'sometimes|integer|min:0|max:4',
-            'assignee_user_id' => 'sometimes|nullable|integer|exists:users,id',
-            'project_id' => 'sometimes|nullable|integer|exists:projects,id',
-            'cycle_id' => 'sometimes|nullable|integer|exists:cycles,id',
+            'assignee_user_id' => ['sometimes', 'nullable', 'integer', $scoped['assignee']],
+            'project_id' => ['sometimes', 'nullable', 'integer', $scoped['project']],
+            'cycle_id' => ['sometimes', 'nullable', 'integer', $scoped['cycle']],
             'estimate' => 'sometimes|nullable|numeric|min:0',
             'due_date' => 'sometimes|nullable|date',
             'labels' => 'sometimes|array',
-            'labels.*' => 'integer|exists:labels,id',
+            'labels.*' => ['integer', $scoped['label']],
         ]);
 
         $labels = $data['labels'] ?? null;
@@ -179,6 +184,27 @@ final class IssueWriteController
         $issue->delete();
 
         return redirect()->route('issues.index', ['team' => $teamKey]);
+    }
+
+    /**
+     * `exists` rules restricted to the issue's workspace and team, so a form
+     * post cannot attach another workspace's project / cycle / label / state
+     * or assign someone outside the workspace. Mirrors the MCP resolvers
+     * (ResolvesWorkspace::resolveWorkspaceMember, ResolvesIssueRefs).
+     *
+     * @return array{state: Exists, project: Exists, cycle: Exists, label: Exists, assignee: Exists}
+     */
+    private function scopedRules(Workspace $workspace, Team $team): array
+    {
+        return [
+            'state' => Rule::exists('workflow_states', 'id')->where('team_id', $team->id),
+            'project' => Rule::exists('projects', 'id')
+                ->where('workspace_id', $workspace->id)
+                ->whereNull('deleted_at'),
+            'cycle' => Rule::exists('cycles', 'id')->where('team_id', $team->id),
+            'label' => Rule::exists('labels', 'id')->where('team_id', $team->id),
+            'assignee' => Rule::exists('workspace_members', 'user_id')->where('workspace_id', $workspace->id),
+        ];
     }
 
     private function resolveIssue(string $identifier): Issue
