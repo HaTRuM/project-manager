@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Models\ClientInvitation;
 use App\Modules\Clients\Support\StaffAccess;
+use App\Modules\Clients\Support\Toast;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Workspaces\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
@@ -52,7 +53,9 @@ final class ClientController
 
         $client = Client::query()->create(['workspace_id' => $ws->id] + $this->validated($request, $ws));
 
-        return redirect()->route('clients.show', $client->id)->with('success', 'Cliente creado.');
+        Toast::success('Cliente creado.');
+
+        return redirect()->route('clients.show', $client->id);
     }
 
     public function show(int $client): Response
@@ -102,7 +105,9 @@ final class ClientController
 
         $c->update($this->validated($request, $ws, $c));
 
-        return back()->with('success', 'Cliente actualizado.');
+        Toast::success('Cliente actualizado.');
+
+        return back();
     }
 
     public function archive(int $client): RedirectResponse
@@ -113,7 +118,9 @@ final class ClientController
 
         $c->update(['archived_at' => $c->archived_at === null ? now() : null]);
 
-        return back()->with('success', $c->archived_at === null ? 'Cliente reactivado.' : 'Cliente archivado: sus contactos ya no pueden entrar al portal.');
+        Toast::success($c->archived_at === null ? 'Cliente reactivado.' : 'Cliente archivado: sus contactos ya no pueden entrar al portal.');
+
+        return back();
     }
 
     private function find(Workspace $ws, int $id): Client

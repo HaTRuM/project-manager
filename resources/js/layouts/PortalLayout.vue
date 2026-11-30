@@ -26,6 +26,18 @@ function logout(): void {
                         >Portal de proyectos</span
                     >
                 </Link>
+                <nav class="ml-4 flex items-center gap-1 text-[13px]">
+                    <Link
+                        href="/portal"
+                        class="rounded-md px-2 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                        >Proyectos</Link
+                    >
+                    <Link
+                        href="/portal/ofertas"
+                        class="rounded-md px-2 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                        >Ofertas</Link
+                    >
+                </nav>
                 <div class="ml-auto flex items-center gap-3">
                     <span class="text-[13px] text-muted-foreground">{{
                         userName

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Issues\Mcp\Tools;
 
 use App\Core\Mcp\ResolvesWorkspace;
+use App\Modules\Clients\Support\PackageGate;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\IssueActivityRecorder;
 use App\Modules\Teams\Models\WorkflowState;
@@ -74,6 +75,11 @@ class IssuesStart extends Tool
             if ($started === null) {
                 return Response::error("Team '{$issue->team?->key}' has no started state.");
             }
+        }
+
+        $blocked = PackageGate::blockReason($issue, entersSprint: false, starts: $started !== null);
+        if ($blocked !== null) {
+            return Response::error($blocked);
         }
 
         DB::transaction(function () use ($issue, $started, $user): void {

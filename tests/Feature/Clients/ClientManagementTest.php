@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Models\ClientInvitation;
 use App\Modules\Clients\Notifications\ClientInvitationNotification;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Projects\Models\Project;
-use App\Modules\Workspaces\Models\WorkspaceMember;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 
@@ -16,16 +14,6 @@ beforeEach(function () {
     $this->f = makeClientFixture();
     $this->actingAs($this->f['user'])->withSession(['current_workspace_id' => $this->f['workspace']->id]);
 });
-
-function addMember(array $f, string $role): User
-{
-    $u = User::factory()->create();
-    WorkspaceMember::query()->create([
-        'workspace_id' => $f['workspace']->id, 'user_id' => $u->id, 'role' => $role, 'joined_at' => now(),
-    ]);
-
-    return $u;
-}
 
 describe('clients index', function () {
     it('lists the workspace clients with their display name', function () {

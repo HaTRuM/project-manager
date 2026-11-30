@@ -6,8 +6,12 @@ use App\Modules\Clients\Http\Controllers\ClientContactController;
 use App\Modules\Clients\Http\Controllers\ClientController;
 use App\Modules\Clients\Http\Controllers\ClientInvitationController;
 use App\Modules\Clients\Http\Controllers\ClientProjectController;
+use App\Modules\Clients\Http\Controllers\DevelopmentPlanController;
+use App\Modules\Clients\Http\Controllers\OfferController;
+use App\Modules\Clients\Http\Controllers\OfferPackageController;
 use App\Modules\Clients\Http\Controllers\Portal\PortalHomeController;
 use App\Modules\Clients\Http\Controllers\Portal\PortalInvitationController;
+use App\Modules\Clients\Http\Controllers\Portal\PortalOfferController;
 use App\Modules\Clients\Http\Controllers\Portal\PortalProjectController;
 use App\Modules\Clients\Http\Controllers\Portal\PortalTaskController;
 use App\Modules\Clients\Http\Middleware\EnsurePortalClient;
@@ -30,6 +34,22 @@ Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
         ->whereNumber('client')->middleware('throttle:20,1')->name('clients.invitations.store');
     Route::delete('clients/{client}/contacts/{user}', [ClientContactController::class, 'destroy'])
         ->whereNumber(['client', 'user'])->name('clients.contacts.destroy');
+
+    // Offers (presupuestos) made of packages, and the development plan.
+    Route::get('offers', [OfferController::class, 'index'])->name('offers.index');
+    Route::post('offers', [OfferController::class, 'store'])->name('offers.store');
+    Route::get('offers/{offer}', [OfferController::class, 'show'])->whereNumber('offer')->name('offers.show');
+    Route::patch('offers/{offer}', [OfferController::class, 'update'])->whereNumber('offer')->name('offers.update');
+    Route::post('offers/{offer}/send', [OfferController::class, 'send'])->whereNumber('offer')->name('offers.send');
+    Route::post('offers/{offer}/packages', [OfferPackageController::class, 'store'])->whereNumber('offer')->name('offers.packages.store');
+    Route::patch('offers/{offer}/packages/{package}', [OfferPackageController::class, 'update'])->whereNumber(['offer', 'package'])->name('offers.packages.update');
+    Route::delete('offers/{offer}/packages/{package}', [OfferPackageController::class, 'destroy'])->whereNumber(['offer', 'package'])->name('offers.packages.destroy');
+    Route::put('offers/{offer}/packages/{package}/issues', [OfferPackageController::class, 'issues'])->whereNumber(['offer', 'package'])->name('offers.packages.issues');
+    Route::post('offers/{offer}/packages/{package}/sprint', [OfferPackageController::class, 'sprint'])->whereNumber(['offer', 'package'])->name('offers.packages.sprint');
+    Route::put('offers/{offer}/packages/{package}/dependencies', [OfferPackageController::class, 'dependencies'])->whereNumber(['offer', 'package'])->name('offers.packages.dependencies');
+
+    Route::get('plan', [DevelopmentPlanController::class, 'index'])->name('plan.index');
+    Route::put('plan/order', [DevelopmentPlanController::class, 'reorder'])->name('plan.reorder');
 });
 
 // Public: a client contact accepts their invitation.
@@ -45,4 +65,10 @@ Route::middleware(['web', 'auth', EnsurePortalClient::class])->prefix('portal')-
     Route::get('tareas/{identifier}', [PortalTaskController::class, 'show'])->name('portal.task');
     Route::post('tareas/{identifier}/comentarios', [PortalTaskController::class, 'comment'])
         ->middleware('throttle:30,1')->name('portal.task.comment');
+    Route::get('ofertas', [PortalOfferController::class, 'index'])->name('portal.offers');
+    Route::get('ofertas/{number}', [PortalOfferController::class, 'show'])->name('portal.offer');
+    Route::post('ofertas/{number}/paquetes/{package}/aceptar', [PortalOfferController::class, 'accept'])
+        ->whereNumber('package')->middleware('throttle:30,1')->name('portal.offer.accept');
+    Route::post('ofertas/{number}/paquetes/{package}/rechazar', [PortalOfferController::class, 'reject'])
+        ->whereNumber('package')->middleware('throttle:30,1')->name('portal.offer.reject');
 });

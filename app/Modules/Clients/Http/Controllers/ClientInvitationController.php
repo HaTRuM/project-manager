@@ -9,6 +9,7 @@ use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Models\ClientInvitation;
 use App\Modules\Clients\Notifications\ClientInvitationNotification;
 use App\Modules\Clients\Support\StaffAccess;
+use App\Modules\Clients\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -48,6 +49,8 @@ final class ClientInvitationController
             new ClientInvitationNotification($token, $c->displayName(), $ws->name, (string) auth()->user()?->name),
         );
 
-        return back()->with('success', "Invitación enviada a {$email}.");
+        Toast::success("Invitación enviada a {$email}.");
+
+        return back();
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Issues\Http\Controllers;
 
+use App\Modules\Clients\Support\PackageGate;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\IssueActivityRecorder;
 use App\Modules\Teams\Models\Team;
@@ -136,6 +137,15 @@ final class IssueWriteController
                 $data['canceled_at'] = now();
             }
         }
+
+        // Offer packages: dependencies decide what can be scheduled.
+        PackageGate::ensureCanSchedule(
+            $issue,
+            entersSprint: array_key_exists('cycle_id', $data) && $data['cycle_id'] !== null
+                && (int) $data['cycle_id'] !== (int) $issue->cycle_id,
+            starts: isset($type) && $type === 'started' && $issue->workflowState?->type !== 'started',
+            errorKey: array_key_exists('cycle_id', $data) ? 'cycle_id' : 'workflow_state_id',
+        );
 
         DB::transaction(function () use ($issue, $data, $labels, $snapshot, $request): void {
             $issue->fill($data)->save();

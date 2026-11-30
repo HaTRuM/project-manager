@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Issues\Mcp\Tools;
 
 use App\Core\Mcp\ResolvesWorkspace;
+use App\Modules\Clients\Support\PackageGate;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\IssueActivityRecorder;
 use App\Modules\Teams\Models\Team;
@@ -74,6 +75,15 @@ class IssuesTransition extends Tool
             $changes['completed_at'] = now();
         } elseif ($newState->type === 'canceled') {
             $changes['canceled_at'] = now();
+        }
+
+        $blocked = PackageGate::blockReason(
+            $issue,
+            entersSprint: false,
+            starts: $newState->type === 'started' && $issue->workflowState?->type !== 'started',
+        );
+        if ($blocked !== null) {
+            return Response::error($blocked);
         }
 
         $recorder = app(IssueActivityRecorder::class);

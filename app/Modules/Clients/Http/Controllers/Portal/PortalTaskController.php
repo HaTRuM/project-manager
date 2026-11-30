@@ -6,6 +6,7 @@ namespace App\Modules\Clients\Http\Controllers\Portal;
 
 use App\Modules\Clients\Support\PortalPresenter;
 use App\Modules\Clients\Support\PortalScope;
+use App\Modules\Clients\Support\Toast;
 use App\Modules\Issues\Models\Comment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,8 @@ final class PortalTaskController
             'visibility' => 'client',
         ]);
 
-        return back()->with('success', 'Comentario enviado.');
+        Toast::success('Comentario enviado.');
+
+        return back();
     }
 }

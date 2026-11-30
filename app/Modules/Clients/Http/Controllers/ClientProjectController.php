@@ -6,6 +6,7 @@ namespace App\Modules\Clients\Http\Controllers;
 
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Support\StaffAccess;
+use App\Modules\Clients\Support\Toast;
 use App\Modules\Projects\Models\Project;
 use Illuminate\Http\RedirectResponse;
 
@@ -16,7 +17,9 @@ final class ClientProjectController
         [$c, $p] = $this->resolve($client, $project);
         $p->forceFill(['client_id' => $c->id])->save();
 
-        return back()->with('success', 'Proyecto asignado al cliente.');
+        Toast::success('Proyecto asignado al cliente.');
+
+        return back();
     }
 
     public function detach(int $client, int $project): RedirectResponse
@@ -25,7 +28,9 @@ final class ClientProjectController
         abort_unless((int) $p->client_id === $c->id, 404);
         $p->forceFill(['client_id' => null])->save();
 
-        return back()->with('success', 'Proyecto desvinculado del cliente.');
+        Toast::success('Proyecto desvinculado del cliente.');
+
+        return back();
     }
 
     /** @return array{Client, Project} */

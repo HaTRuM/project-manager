@@ -2,6 +2,8 @@
 
 use App\Models\User;
 use App\Modules\Clients\Models\Client;
+use App\Modules\Clients\Models\Offer;
+use App\Modules\Clients\Support\OfferSender;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Teams\Models\Team;
@@ -189,4 +191,46 @@ function makeClientFixture(): array
     $internal = makeIssue($fix['team'], $ws, $s['Todo'], ['title' => 'Refactor interno', 'project_id' => $internalProject->id]);
 
     return $fix + compact('client', 'otherClient', 'contact', 'project', 'otherProject', 'internalProject', 'epic', 'child', 'loose', 'foreign', 'internal');
+}
+
+/**
+ * makeClientFixture() plus a draft offer for the client with two packages:
+ * `pkgA` (the loose task) and `pkgB` (the épica's child), where B depends
+ * on A.
+ *
+ * @return array<string, mixed>
+ */
+function makeOfferFixture(): array
+{
+    $f = makeClientFixture();
+
+    $offer = Offer::query()->create([
+        'workspace_id' => $f['workspace']->id, 'client_id' => $f['client']->id,
+        'project_id' => $f['project']->id, 'number' => '2026-001', 'title' => 'Fase 1',
+        'vat_rate' => 21, 'created_by_user_id' => $f['user']->id,
+    ]);
+    $pkgA = $offer->packages()->create(['title' => 'Exportaciones', 'price_cents' => 50000, 'lead_time_days' => 10, 'position' => 1]);
+    $pkgB = $offer->packages()->create(['title' => 'Citas online', 'price_cents' => 120000, 'lead_time_days' => 20, 'position' => 2]);
+    $pkgA->issues()->attach($f['loose']->id);
+    $pkgB->issues()->attach($f['child']->id);
+    $pkgB->dependencies()->attach($pkgA->id);
+
+    return $f + compact('offer', 'pkgA', 'pkgB');
+}
+
+/** Marks an offer as sent the way OfferSender does (status + snapshots). */
+function sendOffer(Offer $offer): void
+{
+    app(OfferSender::class)->send($offer);
+}
+
+/** Adds a workspace member with the given role to a fixture. */
+function addMember(array $f, string $role): User
+{
+    $u = User::factory()->create();
+    WorkspaceMember::query()->create([
+        'workspace_id' => $f['workspace']->id, 'user_id' => $u->id, 'role' => $role, 'joined_at' => now(),
+    ]);
+
+    return $u;
 }

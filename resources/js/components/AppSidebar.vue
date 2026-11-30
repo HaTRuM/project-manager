@@ -9,12 +9,14 @@ import {
     ChevronDown,
     ChevronRight,
     ChevronUp,
+    FileText,
     FolderKanban,
     Github,
     Inbox,
     KeyRound,
     Layers,
     LayoutGrid,
+    ListOrdered,
     LogOut,
     MoreHorizontal,
     PenSquare,
@@ -257,6 +259,8 @@ const staticPages: SearchItem[] = [
     { label: 'Mis tareas', href: '/issues?assignee=me', kind: 'Page' },
     { label: 'Proyectos', href: '/projects', kind: 'Page' },
     { label: 'Clientes', href: '/clients', kind: 'Page' },
+    { label: 'Ofertas', href: '/offers', kind: 'Page' },
+    { label: 'Plan de desarrollo', href: '/plan', kind: 'Page' },
     { label: 'Sprints', href: '/cycles', kind: 'Page' },
     {
         label: 'Ajustes del espacio de trabajo',
@@ -627,6 +631,30 @@ function logout() {
                             <Link :href="'/clients'">
                                 <Briefcase />
                                 <span>Clientes</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="currentPath.startsWith('/offers')"
+                            tooltip="Ofertas"
+                        >
+                            <Link :href="'/offers'">
+                                <FileText />
+                                <span>Ofertas</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="currentPath === '/plan'"
+                            tooltip="Plan de desarrollo"
+                        >
+                            <Link :href="'/plan'">
+                                <ListOrdered />
+                                <span>Plan de desarrollo</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

@@ -6,6 +6,7 @@ namespace App\Modules\Issues\Mcp\Tools;
 
 use App\Core\Mcp\AttachesPlan;
 use App\Core\Mcp\ResolvesWorkspace;
+use App\Modules\Clients\Support\PackageGate;
 use App\Modules\Cycles\Models\Cycle;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\IssueActivityRecorder;
@@ -204,6 +205,19 @@ class IssuesUpdate extends Tool
                 }
                 $changes['project_milestone_id'] = $milestoneId;
             }
+        }
+
+        $newStateType = array_key_exists('workflow_state_id', $changes)
+            ? WorkflowState::query()->whereKey($changes['workflow_state_id'])->value('type')
+            : null;
+        $blocked = PackageGate::blockReason(
+            $issue,
+            entersSprint: array_key_exists('cycle_id', $changes) && $changes['cycle_id'] !== null
+                && (int) $changes['cycle_id'] !== (int) $issue->cycle_id,
+            starts: $newStateType === 'started' && $issue->workflowState?->type !== 'started',
+        );
+        if ($blocked !== null) {
+            return Response::error($blocked);
         }
 
         $recorder = app(IssueActivityRecorder::class);

@@ -7,6 +7,7 @@ namespace App\Modules\Clients\Http\Controllers;
 use App\Models\User;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Support\StaffAccess;
+use App\Modules\Clients\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 
 final class ClientContactController
@@ -25,6 +26,8 @@ final class ClientContactController
         $contact->forceFill(['disabled_at' => now(), 'remember_token' => null])->save();
         $contact->tokens()->delete();
 
-        return back()->with('success', 'Acceso al portal revocado.');
+        Toast::success('Acceso al portal revocado.');
+
+        return back();
     }
 }
