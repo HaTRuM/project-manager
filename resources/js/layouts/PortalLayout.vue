@@ -39,9 +39,12 @@ function logout(): void {
                     >
                 </nav>
                 <div class="ml-auto flex items-center gap-3">
-                    <span class="text-[13px] text-muted-foreground">{{
-                        userName
-                    }}</span>
+                    <Link
+                        href="/settings/profile"
+                        class="text-[13px] text-muted-foreground hover:text-foreground"
+                        :title="`Mi cuenta (${userName})`"
+                        >{{ userName }}</Link
+                    >
                     <button
                         type="button"
                         class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"

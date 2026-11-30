@@ -18,7 +18,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class OfferSender
 {
-    public function send(Offer $offer): void
+    /** @return int Number of client contacts that were notified. */
+    public function send(Offer $offer): int
     {
         $offer->loadMissing('packages.issues', 'packages.dependencies');
 
@@ -29,6 +30,18 @@ final class OfferSender
         if ($empty->isNotEmpty()) {
             throw ValidationException::withMessages([
                 'offer' => 'Estos paquetes no tienen tareas: '.$empty->pluck('title')->implode(', ').'.',
+            ]);
+        }
+
+        // A dependency must be visible to the client and stable: either in
+        // this offer or in one already sent (never a draft that can change).
+        $draftDeps = $offer->packages->flatMap->dependencies
+            ->filter(fn (OfferPackage $d) => $d->offer_id !== $offer->id)
+            ->filter(fn (OfferPackage $d) => Offer::query()->withoutGlobalScopes()->whereKey($d->offer_id)->value('status') !== Offer::SENT)
+            ->pluck('title')->unique();
+        if ($draftDeps->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'offer' => 'Algún paquete depende de otra oferta que aún no se ha enviado: '.$draftDeps->implode(', ').'. Envíala antes o quita la dependencia.',
             ]);
         }
 
@@ -49,5 +62,7 @@ final class OfferSender
 
         $contacts = User::query()->where('client_id', $offer->client_id)->whereNull('disabled_at')->get();
         Notification::send($contacts, new OfferSentNotification($offer->number, $offer->title));
+
+        return $contacts->count();
     }
 }

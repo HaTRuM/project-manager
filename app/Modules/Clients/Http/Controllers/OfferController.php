@@ -177,9 +177,11 @@ final class OfferController
         StaffAccess::ensureCanManage($ws);
         PackageRules::ensureDraft($o);
 
-        $sender->send($o);
-
-        Toast::success("Oferta {$o->number} enviada al cliente.");
+        if ($sender->send($o) === 0) {
+            Toast::warning("Oferta {$o->number} enviada, pero el cliente no tiene a nadie con acceso al portal. Invita a un contacto desde su ficha.");
+        } else {
+            Toast::success("Oferta {$o->number} enviada al cliente.");
+        }
 
         return back();
     }

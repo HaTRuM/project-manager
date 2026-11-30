@@ -137,6 +137,35 @@ describe('sending', function () {
         Notification::assertSentTo($this->f['contact'], OfferSentNotification::class);
     });
 
+    it('refuses to send while a dependency lives in another offer that is still a draft', function () {
+        $draft = Offer::query()->create(['workspace_id' => $this->f['workspace']->id, 'client_id' => $this->f['client']->id, 'number' => '2026-009', 'title' => 'Otra']);
+        $other = $draft->packages()->create(['title' => 'Base en borrador', 'price_cents' => 1]);
+        $this->f['pkgA']->dependencies()->attach($other->id);
+
+        $this->post($this->base.'/send')->assertSessionHasErrors('offer');
+        expect($this->f['offer']->fresh()->status)->toBe('draft');
+    });
+
+    it('sends when the cross-offer dependency was already sent', function () {
+        Notification::fake();
+        $earlier = Offer::query()->create(['workspace_id' => $this->f['workspace']->id, 'client_id' => $this->f['client']->id, 'number' => '2026-000', 'title' => 'Base', 'status' => 'sent', 'sent_at' => now()]);
+        $base = $earlier->packages()->create(['title' => 'Base enviada', 'price_cents' => 1]);
+        $this->f['pkgA']->dependencies()->attach($base->id);
+
+        $this->post($this->base.'/send')->assertSessionHasNoErrors();
+        expect($this->f['offer']->fresh()->status)->toBe('sent');
+    });
+
+    it('warns when the client has nobody with portal access', function () {
+        Notification::fake();
+        $this->f['contact']->forceFill(['disabled_at' => now()])->save();
+
+        $this->post($this->base.'/send')
+            ->assertSessionHas(\Inertia\Support\SessionKey::FLASH_DATA, fn ($flash) => $flash['toast']['type'] === 'warning');
+
+        Notification::assertNothingSent();
+    });
+
     it('refuses to send an offer with an empty package', function () {
         $this->f['offer']->packages()->create(['title' => 'Vacío', 'price_cents' => 100]);
 
