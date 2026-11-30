@@ -307,6 +307,13 @@ final class ProjectWriteController
     public function forceDestroy(string $slug): RedirectResponse
     {
         $project = $this->resolveTrashedProject($slug);
+
+        // Permanent deletion is only offered from the trash; a live project
+        // must go through destroy() first so its issues are trashed with it.
+        if ($project->deleted_at === null) {
+            throw new NotFoundHttpException('Project is not in the trash.');
+        }
+
         $project->forceDelete();
 
         return redirect()->route('trash.index');
