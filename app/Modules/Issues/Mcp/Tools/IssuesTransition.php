@@ -11,14 +11,17 @@ use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
 #[Description(
-    'Convenience over issues.update — transition an issue to a state by '
-    .'name (case-insensitive). Auto-sets started_at/completed_at/canceled_at.'
+    'Move an issue to another workflow state ("mark as done", "start it"). `to` is the team\'s state '
+    .'name (case-insensitive) or a spoken Spanish word: hecha/terminada, en curso, pendiente, backlog, '
+    .'por revisar, cancelada. Auto-sets started_at/completed_at/canceled_at. Find the issue by '
+    .'`identifier` (LAM-275) or `query` (title words). Refuses to start a task whose client package is blocked.'
 )]
 class IssuesTransition extends Tool
 {
@@ -47,7 +50,7 @@ class IssuesTransition extends Tool
         $newState = WorkflowState::query()
             ->where('team_id', $team->id)
             ->whereRaw('LOWER(name) = ?', [strtolower($data['to'])])
-            ->first();
+            ->first() ?? $this->stateBySpokenWord($team->id, $data['to']);
         if ($newState === null) {
             $available = WorkflowState::query()
                 ->where('team_id', $team->id)
@@ -89,10 +92,35 @@ class IssuesTransition extends Tool
         );
 
         return Response::json([
+            'summary' => "{$team->key}-{$issue->number} «{$issue->title}» pasa a {$newState->name}.",
             'identifier' => $team->key.'-'.$issue->number,
             'state' => $newState->name,
             'state_type' => $newState->type,
         ]);
+    }
+
+    /**
+     * Voice clients say the Spanish UI word ("hecha", "en curso") while
+     * teams keep their own state names. Map the word to a state type and
+     * take the team's first state of that type.
+     */
+    private function stateBySpokenWord(int $teamId, string $word): ?WorkflowState
+    {
+        $type = match (Str::lower(Str::ascii(trim($word)))) {
+            'hecho', 'hecha', 'terminado', 'terminada', 'completado', 'completada', 'finalizado', 'finalizada', 'cerrado', 'cerrada', 'done', 'completed' => 'completed',
+            'en curso', 'empezado', 'empezada', 'iniciado', 'iniciada', 'en progreso', 'started', 'in progress' => 'started',
+            'pendiente', 'por hacer', 'todo', 'unstarted' => 'unstarted',
+            'backlog' => 'backlog',
+            'por revisar', 'triage' => 'triage',
+            'cancelado', 'cancelada', 'canceled', 'cancelled' => 'canceled',
+            default => null,
+        };
+
+        return $type === null ? null : WorkflowState::query()
+            ->where('team_id', $teamId)
+            ->where('type', $type)
+            ->orderBy('position')
+            ->first();
     }
 
     public function schema(JsonSchema $schema): array
