@@ -101,7 +101,7 @@ it('says so when nothing matches', function () {
 it('requires an identifier or a query', function () {
     AimsServer::actingAs($this->f['user'])
         ->tool(IssuesGet::class, [])
-        ->assertHasErrors(['identifier']);
+        ->assertHasErrors(['identificador']);
 });
 
 it('skips archived issues and other workspaces', function () {

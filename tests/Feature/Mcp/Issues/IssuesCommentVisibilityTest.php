@@ -43,7 +43,7 @@ it('posts a comment the client sees in the portal', function () {
 it('rejects an unknown visibility', function () {
     AimsServer::actingAs($this->f['user'])->tool(IssuesComment::class, [
         'identifier' => $this->f['loose']->identifier(), 'body' => 'x', 'visibility' => 'public',
-    ])->assertHasErrors(['visibility']);
+    ])->assertHasErrors(['visibilidad']);
 
     expect(Comment::query()->count())->toBe(0);
 });
