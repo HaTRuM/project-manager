@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Issues\Http\Controllers\CommentWriteController;
 use App\Modules\Issues\Http\Controllers\IssueDetailController;
 use App\Modules\Issues\Http\Controllers\IssueListController;
 use App\Modules\Issues\Http\Controllers\IssuePreviewController;
@@ -30,6 +31,8 @@ Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
     Route::delete('issues/{identifier}', [IssueWriteController::class, 'destroy'])
         ->where('identifier', '[A-Za-z]+-\d+')
         ->name('issues.destroy');
+    Route::post('issues/{identifier}/comments', [CommentWriteController::class, 'store'])
+        ->name('issues.comments.store');
     Route::post('issues/{identifier}/resources', [IssueResourceController::class, 'store'])
         ->where('identifier', '[A-Za-z]+-\d+')
         ->name('issues.resources.store');

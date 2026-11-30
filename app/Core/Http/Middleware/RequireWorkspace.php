@@ -41,6 +41,12 @@ final class RequireWorkspace
             return $next($request);
         }
 
+        // Client contacts never have a workspace; ConfineClientUsers keeps
+        // them in the portal. Sending them to onboarding would loop.
+        if ($user->client_id !== null) {
+            return $next($request);
+        }
+
         $routeName = $request->route()?->getName();
         if ($routeName !== null && in_array($routeName, self::ALLOWED_ROUTE_NAMES, true)) {
             return $next($request);

@@ -20,6 +20,7 @@ import { toast } from 'vue-sonner';
 import Avatar from '@/components/repo/Avatar.vue';
 
 import AssigneePicker from '@/components/repo/issues/AssigneePicker.vue';
+import CommentComposer from '@/components/repo/issues/CommentComposer.vue';
 import CyclePicker from '@/components/repo/issues/CyclePicker.vue';
 import DueDatePicker from '@/components/repo/issues/DueDatePicker.vue';
 import EstimatePicker from '@/components/repo/issues/EstimatePicker.vue';
@@ -94,6 +95,7 @@ type Project = {
     slug: string;
     color: string | null;
     icon: string | null;
+    has_client?: boolean;
 };
 type Issue = {
     id: number;
@@ -195,6 +197,8 @@ type Comment = {
     user: User | null;
     created_at: string | null;
     edited_at: string | null;
+    visibility?: 'internal' | 'client';
+    from_client?: boolean;
 };
 
 type ActivityActor = { id: number; name: string; email: string };
@@ -771,6 +775,19 @@ function fmtBytes(bytes: number | null): string {
                                                 item.comment.created_at,
                                             )
                                         }}</span>
+                                        <span
+                                            v-if="item.comment.from_client"
+                                            class="ml-auto rounded bg-primary/10 px-1.5 py-0.5 text-[11px] text-primary"
+                                            >Del cliente</span
+                                        >
+                                        <span
+                                            v-else-if="
+                                                item.comment.visibility ===
+                                                'client'
+                                            "
+                                            class="ml-auto rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                                            >Visible para el cliente</span
+                                        >
                                     </div>
                                     <MarkdownContent
                                         :source="item.comment.body"
@@ -784,6 +801,10 @@ function fmtBytes(bytes: number | null): string {
                             </template>
                         </ul>
                     </section>
+                    <CommentComposer
+                        :identifier="issue.identifier"
+                        :has-client="issue.project?.has_client ?? false"
+                    />
                 </div>
             </div>
 

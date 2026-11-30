@@ -1,12 +1,15 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Clients\Models\Client;
 use App\Modules\Issues\Models\Issue;
+use App\Modules\Projects\Models\Project;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
 use App\Modules\Workspaces\Models\Workspace;
 use App\Modules\Workspaces\Models\WorkspaceMember;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /*
@@ -140,4 +143,50 @@ function usePassportTestKeys(): void
     }
 
     config(['passport.private_key' => $pair['private'], 'passport.public_key' => $pair['public']]);
+}
+
+/**
+ * A workspace (via makeWorkspaceFixture) with two clients, each owning one
+ * project, and a portal contact user for the first client.
+ *
+ * Issues in the client's project: an épica (`epic`) with a child task
+ * (`child`), plus a loose task (`loose`). `foreign` lives in the other
+ * client's project and `internal` in a project with no client.
+ *
+ * @return array<string, mixed>
+ */
+function makeClientFixture(): array
+{
+    $fix = makeWorkspaceFixture();
+    $ws = $fix['workspace'];
+
+    $client = Client::query()->create([
+        'workspace_id' => $ws->id, 'type' => 'empresa',
+        'company_name' => 'Clínica Ejemplo SL', 'email' => 'contacto@clinica.test',
+    ]);
+    $otherClient = Client::query()->create([
+        'workspace_id' => $ws->id, 'type' => 'persona',
+        'first_name' => 'Ana', 'last_name' => 'Pérez', 'email' => 'ana@otra.test',
+    ]);
+
+    $contact = User::factory()->create(['email' => 'portal@clinica.test']);
+    $contact->forceFill(['client_id' => $client->id])->save();
+
+    $mkProject = fn (string $name, ?int $clientId) => Project::query()->create([
+        'workspace_id' => $ws->id, 'client_id' => $clientId, 'name' => $name,
+        'slug' => Str::slug($name), 'state' => 'started',
+        'creator_user_id' => $fix['user']->id,
+    ]);
+    $project = $mkProject('Web de reservas', $client->id);
+    $otherProject = $mkProject('App de Ana', $otherClient->id);
+    $internalProject = $mkProject('Interno', null);
+
+    $s = $fix['states'];
+    $epic = makeIssue($fix['team'], $ws, $s['Todo'], ['title' => 'Reservas online', 'project_id' => $project->id, 'estimate' => 8]);
+    $child = makeIssue($fix['team'], $ws, $s['In Progress'], ['title' => 'Formulario de cita', 'project_id' => $project->id, 'parent_issue_id' => $epic->id]);
+    $loose = makeIssue($fix['team'], $ws, $s['Backlog'], ['title' => 'Exportar PDF', 'project_id' => $project->id]);
+    $foreign = makeIssue($fix['team'], $ws, $s['Todo'], ['title' => 'Cosa de Ana', 'project_id' => $otherProject->id]);
+    $internal = makeIssue($fix['team'], $ws, $s['Todo'], ['title' => 'Refactor interno', 'project_id' => $internalProject->id]);
+
+    return $fix + compact('client', 'otherClient', 'contact', 'project', 'otherProject', 'internalProject', 'epic', 'child', 'loose', 'foreign', 'internal');
 }

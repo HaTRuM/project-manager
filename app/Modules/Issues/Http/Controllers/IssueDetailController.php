@@ -59,7 +59,7 @@ final class IssueDetailController
                 'creator:id,name,email',
                 'workflowState:id,name,type,color,position',
                 'labels:id,name,color',
-                'project:id,name,slug,color,icon',
+                'project:id,name,slug,color,icon,client_id',
                 'cycle:id,number,name,starts_at,ends_at',
                 'parent:id,team_id,number,title',
                 'children:id,team_id,number,title,workflow_state_id,priority,assignee_user_id',
@@ -76,7 +76,7 @@ final class IssueDetailController
 
         $comments = Comment::query()
             ->where('issue_id', $issue->id)
-            ->with('user:id,name,email')
+            ->with('user:id,name,email,client_id')
             ->orderBy('created_at')
             ->get();
 
@@ -187,6 +187,7 @@ final class IssueDetailController
                     'slug' => $issue->project->slug,
                     'color' => $issue->project->color,
                     'icon' => $issue->project->icon,
+                    'has_client' => $issue->project->client_id !== null,
                 ] : null,
                 'cycle' => $issue->cycle ? [
                     'id' => $issue->cycle->id,
@@ -256,6 +257,8 @@ final class IssueDetailController
                 ] : null,
                 'created_at' => $c->created_at?->toIso8601String(),
                 'edited_at' => $c->edited_at?->toIso8601String(),
+                'visibility' => $c->visibility ?? 'internal',
+                'from_client' => $c->user?->client_id !== null,
             ])->all(),
             'states' => $states->map(fn (WorkflowState $s): array => [
                 'id' => $s->id,

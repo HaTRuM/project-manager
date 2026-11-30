@@ -7,6 +7,7 @@ namespace App\Modules\Projects\Models;
 use App\Core\Concerns\BelongsToWorkspace;
 use App\Models\Plan;
 use App\Models\User;
+use App\Modules\Clients\Models\Client;
 use App\Modules\Integrations\Github\Models\GithubLink;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Projects\Enums\ProjectState;
@@ -27,6 +28,7 @@ class Project extends Model
 
     protected $fillable = [
         'workspace_id',
+        'client_id',
         'name',
         'slug',
         'description',
@@ -50,6 +52,11 @@ class Project extends Model
         'completed_at' => 'datetime',
         'sort_order' => 'integer',
     ];
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
 
     public function lead(): BelongsTo
     {

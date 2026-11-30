@@ -19,6 +19,7 @@ class Comment extends Model
         'user_id',
         'parent_comment_id',
         'body',
+        'visibility',
         'edited_at',
     ];
 

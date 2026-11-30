@@ -1,35 +1,35 @@
 <script setup lang="ts">
-import { ENTITY_COLOR } from '@/lib/palette';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import * as LucideIcons from 'lucide-vue-next';
 import {
-    Inbox,
-    LayoutGrid,
-    CheckCircle2,
+    Briefcase,
     CalendarRange,
+    Check,
+    CheckCircle2,
     ChevronDown,
     ChevronRight,
     ChevronUp,
     FolderKanban,
-    Users,
-    Waypoints,
-    Search,
-    PenSquare,
-    Settings,
-    UserCircle,
-    KeyRound,
-    SunMoon,
     Github,
-    Terminal,
+    Inbox,
+    KeyRound,
+    Layers,
+    LayoutGrid,
     LogOut,
-    Check,
-    Plus,
     MoreHorizontal,
+    PenSquare,
+    Plus,
+    Search,
+    Settings,
+    Star,
+    SunMoon,
     Tag as TagIcon,
     Target,
+    Terminal,
     Trash2,
-    Layers,
-    Star,
+    UserCircle,
+    Users,
+    Waypoints,
 } from 'lucide-vue-next';
 import {
     computed,
@@ -87,6 +87,7 @@ import {
 } from '@/components/ui/sidebar';
 import type { Favourite, FavouriteKind } from '@/composables/useFavourites';
 import { resolveEmoji } from '@/lib/emoji';
+import { ENTITY_COLOR } from '@/lib/palette';
 
 type WorkspaceTeam = {
     id: number;
@@ -255,6 +256,7 @@ const staticPages: SearchItem[] = [
     { label: 'Bandeja', href: '/inbox', kind: 'Page' },
     { label: 'Mis tareas', href: '/issues?assignee=me', kind: 'Page' },
     { label: 'Proyectos', href: '/projects', kind: 'Page' },
+    { label: 'Clientes', href: '/clients', kind: 'Page' },
     { label: 'Sprints', href: '/cycles', kind: 'Page' },
     {
         label: 'Ajustes del espacio de trabajo',
@@ -613,6 +615,18 @@ function logout() {
                             <Link :href="'/projects'">
                                 <FolderKanban />
                                 <span>Proyectos</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="currentPath.startsWith('/clients')"
+                            tooltip="Clientes"
+                        >
+                            <Link :href="'/clients'">
+                                <Briefcase />
+                                <span>Clientes</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
