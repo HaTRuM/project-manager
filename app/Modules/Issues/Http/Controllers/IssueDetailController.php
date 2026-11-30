@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Issues\Http\Controllers;
 
 use App\Models\Plan;
+use App\Modules\Clients\Models\SupportTicket;
 use App\Modules\Cycles\Models\Cycle;
 use App\Modules\Integrations\Github\Models\GithubBranch;
 use App\Modules\Integrations\Github\Models\GithubInstallation;
@@ -269,6 +270,23 @@ final class IssueDetailController
                 'position' => $s->position,
             ])->all(),
             'priorities' => $this->priorityOptions(),
+            // Ticket metadata when the issue came in through the support widget.
+            'support_ticket' => ($t = SupportTicket::query()->with('files')->where('issue_id', $issue->id)->first()) === null ? null : [
+                'kind' => $t->kind,
+                'reporter_name' => $t->reporter_name,
+                'reporter_email' => $t->reporter_email,
+                'reporter_external_id' => $t->reporter_external_id,
+                'verified' => $t->verified,
+                'page_url' => $t->page_url,
+                'user_agent' => $t->user_agent,
+                'app_version' => $t->app_version,
+                'viewport' => $t->viewport,
+                'files' => $t->files->map(fn ($file) => [
+                    'id' => $file->id,
+                    'name' => $file->original_name,
+                    'url' => url('/support/files/'.$file->id),
+                ])->all(),
+            ],
             // Candidate épicas: open issues of the same team, excluding this
             // one and its direct children (deeper cycles are rejected on save).
             'parent_candidates' => Issue::query()

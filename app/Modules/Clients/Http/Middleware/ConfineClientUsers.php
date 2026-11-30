@@ -23,6 +23,7 @@ final class ConfineClientUsers
     private const ALLOWED_PATHS = [
         'portal',
         'portal/*',
+        'support/files/*', // the controller checks the file belongs to their client
         'logout',
         'settings/profile',
         'settings/security',

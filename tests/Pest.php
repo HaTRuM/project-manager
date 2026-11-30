@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Models\Offer;
+use App\Modules\Clients\Models\SupportWidget;
 use App\Modules\Clients\Support\OfferSender;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Projects\Models\Project;
@@ -233,4 +234,37 @@ function addMember(array $f, string $role): User
     ]);
 
     return $u;
+}
+
+/**
+ * makeClientFixture() plus an enabled support widget on the client's
+ * project, allowed from https://app.clinica.test.
+ *
+ * @return array<string, mixed>
+ */
+function makeWidgetFixture(): array
+{
+    $f = makeClientFixture();
+    $f['project']->teams()->syncWithoutDetaching([$f['team']->id]);
+
+    $widget = SupportWidget::query()->create([
+        'workspace_id' => $f['workspace']->id,
+        'project_id' => $f['project']->id,
+        'team_id' => $f['team']->id,
+        'public_key' => 'wk_'.str_repeat('a', 29),
+        'secret' => 'secreto-de-firma-del-cliente',
+        'allowed_origins' => ['https://app.clinica.test'],
+        'enabled' => true,
+    ]);
+
+    return $f + compact('widget');
+}
+
+/** An identity token as the client's backend would sign it. */
+function widgetIdentityToken(string $secret, array $payload): string
+{
+    $b64 = fn (string $s) => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
+    $body = $b64(json_encode($payload));
+
+    return $body.'.'.$b64(hash_hmac('sha256', $body, $secret, true));
 }

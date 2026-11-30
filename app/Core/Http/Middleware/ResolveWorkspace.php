@@ -29,6 +29,13 @@ final class ResolveWorkspace
             return $next($request);
         }
 
+        // Client contacts never belong to a workspace: they live in the
+        // portal (ConfineClientUsers) and must not resolve one, even if a
+        // stale session still carries a workspace id.
+        if ($user->client_id !== null) {
+            return $next($request);
+        }
+
         $workspace = $this->resolve($request, (int) $user->getKey());
 
         if ($workspace === null) {

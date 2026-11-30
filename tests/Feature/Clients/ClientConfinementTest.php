@@ -28,6 +28,10 @@ it('confines client users to the portal on every route', function (bool $workspa
         '#^\.well-known/#',
         '#^oauth/register$#',
         '#^storage/#',
+        // Public, stateless widget endpoints (no session; checked by key + origin).
+        '#^widget/#',
+        // Checked per file in SupportFileController (404 for other clients).
+        '#^support/files/#',
     ];
 
     $leaks = [];

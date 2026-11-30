@@ -14,6 +14,10 @@ use App\Modules\Clients\Http\Controllers\Portal\PortalInvitationController;
 use App\Modules\Clients\Http\Controllers\Portal\PortalOfferController;
 use App\Modules\Clients\Http\Controllers\Portal\PortalProjectController;
 use App\Modules\Clients\Http\Controllers\Portal\PortalTaskController;
+use App\Modules\Clients\Http\Controllers\ProjectSupportController;
+use App\Modules\Clients\Http\Controllers\SupportFileController;
+use App\Modules\Clients\Http\Controllers\Widget\WidgetScriptController;
+use App\Modules\Clients\Http\Controllers\Widget\WidgetTicketController;
 use App\Modules\Clients\Http\Middleware\EnsurePortalClient;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +52,10 @@ Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
     Route::post('offers/{offer}/packages/{package}/sprint', [OfferPackageController::class, 'sprint'])->whereNumber(['offer', 'package'])->name('offers.packages.sprint');
     Route::put('offers/{offer}/packages/{package}/dependencies', [OfferPackageController::class, 'dependencies'])->whereNumber(['offer', 'package'])->name('offers.packages.dependencies');
 
+    Route::get('projects/{slug}/support', [ProjectSupportController::class, 'show'])->name('projects.support');
+    Route::post('projects/{slug}/support', [ProjectSupportController::class, 'store'])->name('projects.support.store');
+    Route::post('projects/{slug}/support/rotate', [ProjectSupportController::class, 'rotate'])->name('projects.support.rotate');
+
     Route::get('plan', [DevelopmentPlanController::class, 'index'])->name('plan.index');
     Route::put('plan/order', [DevelopmentPlanController::class, 'reorder'])->name('plan.reorder');
 });
@@ -72,3 +80,14 @@ Route::middleware(['web', 'auth', EnsurePortalClient::class])->prefix('portal')-
     Route::post('ofertas/{number}/paquetes/{package}/rechazar', [PortalOfferController::class, 'reject'])
         ->whereNumber('package')->middleware('throttle:30,1')->name('portal.offer.reject');
 });
+
+// Support screenshots: staff of the workspace or the project's client.
+Route::middleware(['web', 'auth'])->get('support/files/{file}', SupportFileController::class)
+    ->whereNumber('file')->name('support.files.show');
+
+// Embeddable support widget: public and stateless (no `web` group, so no
+// session, cookies or CSRF on third-party sites). Kept under /widget, not
+// /api, so the global CORS config doesn't answer for it.
+Route::get('widget/v1.js', WidgetScriptController::class)->name('widget.script');
+Route::options('widget/v1/{key}/tickets', [WidgetTicketController::class, 'preflight'])->name('widget.tickets.preflight');
+Route::post('widget/v1/{key}/tickets', [WidgetTicketController::class, 'store'])->name('widget.tickets.store');

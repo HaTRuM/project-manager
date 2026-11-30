@@ -9,11 +9,11 @@
      * @var array<int,array{label:string,value:string}>  $meta  Label/value rows.
      * @var string|null  $statusFrom  Optional "from" status for a state change.
      * @var string|null  $statusTo    Optional "to" status for a state change.
-     * @var string       $actionUrl
-     * @var string       $actionText
+     * @var string|null  $actionUrl
+     * @var string|null  $actionText
      * @var string|null  $footnote
      */
-    $accent = '#6366f1';
+    $accent = '#c2552d';
 @endphp
 <!DOCTYPE html>
 <html lang="es" xmlns="http://www.w3.org/1999/xhtml">
@@ -24,10 +24,10 @@
     <meta name="supported-color-schemes" content="light">
     <title>{{ $heading }}</title>
 </head>
-<body style="margin:0; padding:0; background-color:#f4f5f7; -webkit-font-smoothing:antialiased; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<body style="margin:0; padding:0; background-color:#f6f3ee; -webkit-font-smoothing:antialiased; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
     <span style="display:none!important; visibility:hidden; opacity:0; color:transparent; height:0; width:0;">{{ $heading }} — {{ $headline }}</span>
 
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f5f7;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f6f3ee;">
         <tr>
             <td align="center" style="padding:32px 16px;">
 
@@ -42,7 +42,7 @@
 
                     {{-- Card --}}
                     <tr>
-                        <td style="background-color:#ffffff; border:1px solid #e6e8eb; border-radius:14px; padding:32px;">
+                        <td style="background-color:#ffffff; border:1px solid #e9e2d8; border-radius:14px; padding:32px;">
 
                             <h1 style="margin:0 0 8px; font-size:19px; line-height:1.35; font-weight:600; letter-spacing:-0.3px; color:#17181a;">{{ $heading }}</h1>
 
@@ -51,25 +51,25 @@
                             @endif
 
                             {{-- Item card --}}
-                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fafbfc; border:1px solid #eceef1; border-radius:10px; margin:0 0 24px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fbf9f5; border:1px solid #ece5da; border-radius:10px; margin:0 0 24px;">
                                 <tr>
                                     <td style="padding:18px 20px;">
                                         @if (!empty($badge))
-                                            <span style="display:inline-block; font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace; font-size:12px; font-weight:600; color:#4b5563; background-color:#eef0f3; border-radius:6px; padding:3px 8px; margin:0 0 10px;">{{ $badge }}</span>
+                                            <span style="display:inline-block; font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace; font-size:12px; font-weight:600; color:#4b5563; background-color:#f1ebe2; border-radius:6px; padding:3px 8px; margin:0 0 10px;">{{ $badge }}</span>
                                         @endif
 
                                         <div style="font-size:16px; line-height:1.45; font-weight:600; letter-spacing:-0.2px; color:#17181a;">{{ $headline }}</div>
 
                                         @if (!empty($statusFrom) || !empty($statusTo))
                                             <div style="margin:14px 0 0;">
-                                                <span style="display:inline-block; font-size:13px; font-weight:500; color:#6b7280; background-color:#eef0f3; border-radius:6px; padding:4px 10px;">{{ $statusFrom ?? '—' }}</span>
+                                                <span style="display:inline-block; font-size:13px; font-weight:500; color:#6b7280; background-color:#f1ebe2; border-radius:6px; padding:4px 10px;">{{ $statusFrom ?? '—' }}</span>
                                                 <span style="display:inline-block; color:#9aa1ab; padding:0 6px; font-size:13px;">&rarr;</span>
                                                 <span style="display:inline-block; font-size:13px; font-weight:600; color:#ffffff; background-color:{{ $accent }}; border-radius:6px; padding:4px 10px;">{{ $statusTo ?? '—' }}</span>
                                             </div>
                                         @endif
 
                                         @if (!empty($meta))
-                                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0; border-top:1px solid #eceef1;">
+                                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0; border-top:1px solid #ece5da;">
                                                 @foreach ($meta as $row)
                                                     <tr>
                                                         <td style="padding:8px 0 0; font-size:13px; color:#9aa1ab; width:42%; vertical-align:top;">{{ $row['label'] }}</td>
@@ -83,6 +83,7 @@
                             </table>
 
                             {{-- Button --}}
+                            @if (! empty($actionUrl))
                             <table role="presentation" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td style="border-radius:8px; background-color:{{ $accent }};">
@@ -90,6 +91,7 @@
                                     </td>
                                 </tr>
                             </table>
+                            @endif
 
                         </td>
                     </tr>
@@ -104,9 +106,11 @@
                                     Recibes este correo por tu actividad en {{ config('app.name') }}.
                                 @endif
                             </p>
+                            @if (! empty($actionUrl))
                             <p style="margin:0; font-size:12px; line-height:1.5; color:#c2c7cf;">
                                 Si el botón no funciona, copia este enlace: <span style="color:#9aa1ab;">{{ $actionUrl }}</span>
                             </p>
+                            @endif
                         </td>
                     </tr>
 

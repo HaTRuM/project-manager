@@ -8,10 +8,13 @@ use App\Models\User;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Models\Offer;
 use App\Modules\Clients\Models\OfferPackage;
+use App\Modules\Clients\Models\SupportWidget;
 use App\Modules\Clients\Notifications\ClientCommentedNotification;
 use App\Modules\Clients\Notifications\PackageDecidedNotification;
+use App\Modules\Clients\Notifications\SupportTicketReceivedNotification;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Issues\Models\Issue;
+use App\Modules\Projects\Models\Project;
 use App\Modules\Workspaces\Models\Workspace;
 use App\Modules\Workspaces\Models\WorkspaceMember;
 use App\Modules\Workspaces\Support\WorkspaceTelegram;
@@ -59,6 +62,24 @@ final class StaffNotifier
         $verb = $accepted ? 'acepta' : 'rechaza';
         $this->telegram((int) $offer->workspace_id, $icon.' <b>'.e($client->displayName()).'</b> '.$verb
             .' «'.e($package->title).'» ('.e($price).') de la oferta '.e($offer->number));
+    }
+
+    /**
+     * New ticket from the support widget. Only the identifier and subject
+     * leave the app: reporters may be patients, so no description, emails
+     * or screenshots go to mail or Telegram.
+     */
+    public function ticketReceived(Issue $issue, SupportWidget $widget): void
+    {
+        $project = Project::query()->withoutGlobalScopes()->find($widget->project_id);
+
+        Notification::send(
+            $this->staff([$project?->lead_user_id], (int) $widget->workspace_id),
+            new SupportTicketReceivedNotification($issue->identifier(), $issue->title, (string) $project?->name),
+        );
+
+        $this->telegram((int) $widget->workspace_id, '🎫 Nuevo ticket de soporte en <b>'.e((string) $project?->name)
+            .'</b>: '.e($issue->identifier()).' «'.e(Str::limit($issue->title, 120)).'»');
     }
 
     /**

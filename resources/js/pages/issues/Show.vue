@@ -33,6 +33,8 @@ import LabelsPicker from '@/components/repo/issues/LabelsPicker.vue';
 import PriorityPicker from '@/components/repo/issues/PriorityPicker.vue';
 import ProjectPicker from '@/components/repo/issues/ProjectPicker.vue';
 import StatusPicker from '@/components/repo/issues/StatusPicker.vue';
+import SupportTicketPanel from '@/components/repo/issues/SupportTicketPanel.vue';
+import type { SupportTicketInfo } from '@/components/repo/issues/SupportTicketPanel.vue';
 import StatusIcon from '@/components/repo/StatusIcon.vue';
 import {
     Dialog,
@@ -225,6 +227,7 @@ type Relations = {
 const props = defineProps<{
     team: { id: number; name: string; key: string; color: string | null };
     issue: Issue;
+    support_ticket?: SupportTicketInfo | null;
     parent_candidates?: Array<{
         id: number;
         identifier: string;
@@ -819,6 +822,10 @@ function fmtBytes(bytes: number | null): string {
                 class="hidden w-[300px] shrink-0 overflow-y-auto border-l border-border bg-background/40 px-3 py-3 lg:block"
             >
                 <div class="space-y-2">
+                    <SupportTicketPanel
+                        v-if="support_ticket"
+                        :ticket="support_ticket"
+                    />
                     <!-- Properties -->
                     <section
                         class="rounded-lg border border-border/60 bg-card/40 px-3 py-2.5"
