@@ -10,6 +10,7 @@ use App\Modules\Projects\Models\ProjectMilestone;
 use App\Modules\Teams\Models\Label;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Workspaces\Models\Workspace;
+use Illuminate\Support\Str;
 
 /**
  * Shared lookups for the Issues MCP tools.
@@ -55,6 +56,96 @@ trait ResolvesIssueRefs
         }
 
         return [$issue, null];
+    }
+
+    /**
+     * Resolve the issue a caller means: a "TEAMKEY-N" identifier, or words
+     * from its title (`query`, or an `identifier` that is not TEAMKEY-N —
+     * voice clients often pass the title there). Title matching ignores case
+     * and accents and needs every word of 3+ letters; archived issues never
+     * match. Several matches → an error listing them so the caller can pick.
+     *
+     * @return array{0: ?Issue, 1: ?string, 2: bool} [issue, error message, matched by title]
+     */
+    private function resolveIssueRef(Workspace $workspace, ?string $identifier, ?string $query): array
+    {
+        $identifier = trim((string) $identifier);
+
+        if ($identifier !== '' && preg_match('/^[A-Za-z]+-\d+$/', $identifier) === 1) {
+            [$issue, $error] = $this->findIssueByIdentifier($workspace, $identifier);
+
+            return [$issue, $error, false];
+        }
+
+        $text = $identifier !== '' ? $identifier : trim((string) $query);
+        if ($text === '') {
+            return [null, 'Pass identifier (TEAMKEY-N, e.g. "LAM-275") or query (words from the issue title).', false];
+        }
+
+        [$issue, $error] = $this->findIssueByTitle($workspace, $text);
+
+        return [$issue, $error, true];
+    }
+
+    /**
+     * @return array{0: ?Issue, 1: ?string}
+     */
+    private function findIssueByTitle(Workspace $workspace, string $text): array
+    {
+        $normalize = static fn (string $s): string => Str::lower(Str::ascii($s));
+        $words = array_values(array_filter(
+            preg_split('/[^a-z0-9]+/', $normalize($text)) ?: [],
+            static fn (string $w): bool => mb_strlen($w) >= 3 || ctype_digit($w),
+        ));
+
+        if ($words === []) {
+            return [null, "«{$text}» es demasiado corto para buscar una tarea. Di el identificador (p. ej. ENG-12) o más palabras del título."];
+        }
+
+        $matches = Issue::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNull('archived_at')
+            ->with(['team:id,key', 'workflowState:id,name,type'])
+            ->get(['id', 'team_id', 'number', 'title', 'workflow_state_id', 'updated_at'])
+            ->filter(static function (Issue $issue) use ($normalize, $words): bool {
+                $title = $normalize((string) $issue->title);
+                foreach ($words as $word) {
+                    if (! str_contains($title, $word)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+        if ($matches->isEmpty()) {
+            return [null, "Ninguna tarea coincide con «{$text}». Prueba con otras palabras del título o con el identificador (p. ej. ENG-12)."];
+        }
+
+        $isOpen = static fn (Issue $i): bool => ! in_array($i->workflowState?->type, ['completed', 'canceled'], true);
+        $open = $matches->filter($isOpen);
+
+        $exact = $matches->filter(static fn (Issue $i): bool => $normalize((string) $i->title) === $normalize($text));
+        $pick = match (true) {
+            $exact->count() === 1 => $exact->first(),
+            $open->count() === 1 => $open->first(),
+            $open->isEmpty() && $matches->count() === 1 => $matches->first(),
+            default => null,
+        };
+
+        if ($pick !== null) {
+            // The search loaded a few columns only; callers need the whole row.
+            return [Issue::query()->with('team:id,key')->findOrFail($pick->getKey()), null];
+        }
+
+        $candidates = ($open->isNotEmpty() ? $open : $matches)
+            ->sortByDesc('updated_at')
+            ->take(5)
+            ->map(fn (Issue $i): string => $this->issueIdentifier($i).' «'.$i->title.'»'
+                .($i->workflowState ? ' ('.$i->workflowState->name.')' : ''))
+            ->implode(', ');
+
+        return [null, "Varias tareas coinciden con «{$text}»: {$candidates}. ¿Cuál? Repite con su identificador."];
     }
 
     /** "TEAMKEY-N" for an issue, using the issue's OWN team (not the caller's). */

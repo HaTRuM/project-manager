@@ -6,7 +6,6 @@ namespace App\Modules\Issues\Mcp\Tools;
 
 use App\Core\Mcp\ResolvesWorkspace;
 use App\Modules\Clients\Support\PackageGate;
-use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\IssueActivityRecorder;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
@@ -23,28 +22,27 @@ use Laravel\Mcp\Server\Tool;
 )]
 class IssuesTransition extends Tool
 {
+    use ResolvesIssueRefs;
     use ResolvesWorkspace;
 
     public function handle(Request $request): Response
     {
         $workspace = $this->bindWorkspace($request->get('workspace_slug'));
         if ($workspace === null) {
-            return Response::error('No active workspace.');
+            return Response::error($this->workspaceError());
         }
 
         $data = Validator::make($request->all(), [
-            'identifier' => 'required|string|regex:/^[A-Za-z]+-\d+$/',
+            'identifier' => 'nullable|string|max:255|required_without:query',
+            'query' => 'nullable|string|max:255',
             'to' => 'required|string|max:64',
         ])->validate();
 
-        [$key, $number] = explode('-', strtoupper($data['identifier']));
-        $team = Team::query()
-            ->where('workspace_id', $workspace->id)
-            ->where('key', $key)
-            ->first();
-        if ($team === null) {
-            return Response::error("Team '{$key}' not found.");
+        [$issue, $refError] = $this->resolveIssueRef($workspace, $data['identifier'] ?? null, $data['query'] ?? null);
+        if ($issue === null) {
+            return Response::error((string) $refError);
         }
+        $team = Team::query()->findOrFail($issue->team_id);
 
         $newState = WorkflowState::query()
             ->where('team_id', $team->id)
@@ -58,14 +56,6 @@ class IssuesTransition extends Tool
                 ->all();
 
             return Response::error("State '{$data['to']}' not found. Available: ".implode(', ', $available));
-        }
-
-        $issue = Issue::query()
-            ->where('team_id', $team->id)
-            ->where('number', (int) $number)
-            ->first();
-        if ($issue === null) {
-            return Response::error("Issue {$data['identifier']} not found.");
         }
 
         $changes = ['workflow_state_id' => $newState->id];
@@ -108,7 +98,8 @@ class IssuesTransition extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'identifier' => $schema->string()->required()->description('Issue id (e.g. "LAM-275").'),
+            'identifier' => $schema->string()->description('Issue id (e.g. "LAM-275"). Omit it and pass `query` when you only know words of the title.'),
+            'query' => $schema->string()->description('Words from the issue title (accents and case ignored); several matches return a list to choose from.'),
             'to' => $schema->string()->required()->description('Target state name (e.g. "Todo", "In Progress", "Done").'),
             'workspace_slug' => $schema->string(),
         ];

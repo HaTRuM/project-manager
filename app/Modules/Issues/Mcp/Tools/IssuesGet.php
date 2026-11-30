@@ -20,7 +20,7 @@ use Laravel\Mcp\Server\Tool;
 #[Description(
     'Fetch the full detail for a single issue: description (markdown), '
     .'state, priority, assignee, creator, project, milestone (the project milestone it belongs to, or null), '
-    .'cycle, labels, comments, parent and sub-issues. Use the LAM-N identifier. '
+    .'cycle, labels, comments, parent and sub-issues. Use the LAM-N identifier, or `query` with words of the title. '
     .'Also returns the issue RELATION GRAPH as four separate lists — `blocks` '
     .'(issues this one blocks), `blocked_by` (issues blocking this one), '
     .'`related`, and `duplicate_of` — each entry being {identifier, title, state}. '
@@ -34,6 +34,7 @@ class IssuesGet extends Tool
 {
     use AttachesPlan;
     use ReadsIssueGraph;
+    use ResolvesIssueRefs;
     use ResolvesWorkspace;
 
     public function handle(Request $request): Response
@@ -44,22 +45,19 @@ class IssuesGet extends Tool
         }
 
         $data = Validator::make($request->all(), [
-            'identifier' => 'required|string|regex:/^[A-Za-z]+-\d+$/',
+            'identifier' => 'nullable|string|max:255|required_without:query',
+            'query' => 'nullable|string|max:255',
         ])->validate();
 
-        [$key, $number] = explode('-', strtoupper($data['identifier']));
-
-        $team = Team::query()
-            ->where('workspace_id', $workspace->id)
-            ->where('key', $key)
-            ->first();
-        if ($team === null) {
-            return Response::error("Team '{$key}' not found.");
+        [$found, $error] = $this->resolveIssueRef($workspace, $data['identifier'] ?? null, $data['query'] ?? null);
+        if ($found === null) {
+            return Response::error((string) $error);
         }
 
+        $team = Team::query()->findOrFail($found->team_id);
+
         $issue = Issue::query()
-            ->where('team_id', $team->id)
-            ->where('number', (int) $number)
+            ->whereKey($found->getKey())
             ->with([
                 'workflowState:id,name,type,color',
                 'assignee:id,name,email',
@@ -73,14 +71,11 @@ class IssuesGet extends Tool
                 'children:id,team_id,parent_issue_id,number,title,workflow_state_id',
                 'children.workflowState:id,name,type',
             ])
-            ->first();
-        if ($issue === null) {
-            return Response::error("Issue {$data['identifier']} not found.");
-        }
+            ->firstOrFail();
 
         $comments = Comment::query()
             ->where('issue_id', $issue->id)
-            ->with('user:id,name,email')
+            ->with('user:id,name,email,client_id')
             ->orderBy('created_at')
             ->get();
 
@@ -156,6 +151,8 @@ class IssuesGet extends Tool
             'comments' => $comments->map(fn (Comment $c) => [
                 'user' => $c->user?->name,
                 'body' => $c->body,
+                'visibility' => $c->visibility ?? 'internal',
+                'from_client' => $c->user?->client_id !== null,
                 'created_at' => $c->created_at?->toIso8601String(),
             ])->all(),
             'created_at' => $issue->created_at?->toIso8601String(),
@@ -169,8 +166,10 @@ class IssuesGet extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'identifier' => $schema->string()->required()
-                ->description('Issue identifier (e.g. "LAM-275").'),
+            'identifier' => $schema->string()
+                ->description('Issue identifier (e.g. "LAM-275"). Omit it and pass `query` when you only know words of the title.'),
+            'query' => $schema->string()
+                ->description('Words from the issue title (accents and case ignored). Used when there is no identifier; several matches return a list to choose from.'),
             'workspace_slug' => $schema->string()->description(
                 'Workspace slug. Omit only when the user belongs to a single workspace — '
                 .'when omitted the FIRST membership by id is used, which may not be the one '
