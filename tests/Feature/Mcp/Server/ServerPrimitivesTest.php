@@ -66,7 +66,12 @@ it('keeps auto-discovering module tools alongside the new primitives', function 
         ->toContain('graphs-get')
         ->toContain('graphs-delete')
         ->toContain('graphs-map')
-        ->toContain('graphs-impact');
+        ->toContain('graphs-impact')
+        ->toContain('briefing')
+        ->toContain('clients-list')
+        ->toContain('offers-list')
+        ->toContain('offers-get')
+        ->toContain('plan-get');
 });
 
 it('keeps the pagination overrides so no tool is hidden behind a cursor', function () {

@@ -67,3 +67,11 @@ it('names the tools for interface clients and for picking up an issue', function
         expect($instructions)->toContain($tool);
     }
 });
+
+it('points voice clients at the briefing, the clients tools and title lookup', function () {
+    $instructions = aimsInstructions();
+
+    foreach (['briefing', 'clients-list', 'offers-get', 'plan-get', '`query`', 'confirm'] as $needle) {
+        expect($instructions)->toContain($needle);
+    }
+});
