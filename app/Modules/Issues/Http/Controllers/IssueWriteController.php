@@ -71,9 +71,7 @@ final class IssueWriteController
         }
 
         $issue = DB::transaction(function () use ($team, $workspace, $user, $stateId, $data): Issue {
-            $team->refresh();
-            $next = ((int) $team->issue_counter) + 1;
-            $team->update(['issue_counter' => $next]);
+            $next = $team->claimNextIssueNumber();
 
             $issue = Issue::create([
                 'workspace_id' => $workspace->id,
