@@ -129,3 +129,13 @@ it('works on the other issue tools', function () {
     AimsServer::actingAs($user)->tool(IssuesUpdate::class, ['query' => 'refactor interno', 'priority' => 1, 'skip_plan' => true])->assertOk();
     expect($this->f['internal']->fresh()->priority->value)->toBe(1);
 });
+
+it('issues-start never picks among several title matches, even if only one is open', function () {
+    makeIssue($this->f['team'], $this->f['workspace'], $this->f['states']['Done'], ['title' => 'Migración de citas antiguas (fase 0)']);
+
+    AimsServer::actingAs($this->f['user'])
+        ->tool(IssuesStart::class, ['query' => 'migracion citas'])
+        ->assertHasErrors(['Varias tareas coinciden']);
+
+    expect($this->migracion->fresh()->workflow_state_id)->not->toBe($this->f['states']['In Progress']->id);
+});
