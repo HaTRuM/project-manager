@@ -20,6 +20,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -44,7 +46,7 @@ final class ProjectWriteController
             'description' => 'nullable|string',
             'team_keys' => 'nullable|array',
             'team_keys.*' => 'string|max:16',
-            'lead_user_id' => 'nullable|integer|exists:users,id',
+            'lead_user_id' => ['nullable', 'integer', $this->workspaceMemberRule($workspace)],
             'state' => 'nullable|in:backlog,planned,started,paused,completed,canceled',
             'color' => 'nullable|string|max:9',
             'icon' => 'nullable|string|max:64',
@@ -109,7 +111,7 @@ final class ProjectWriteController
         $data = $request->validate([
             'name' => 'sometimes|required|string|max:200',
             'description' => 'sometimes|nullable|string',
-            'lead_user_id' => 'sometimes|nullable|integer|exists:users,id',
+            'lead_user_id' => ['sometimes', 'nullable', 'integer', $this->workspaceMemberRule($this->workspace())],
             'state' => 'sometimes|in:backlog,planned,started,paused,completed,canceled',
             'priority' => 'sometimes|integer|in:0,1,2,3,4',
             'color' => 'sometimes|string|max:9',
@@ -498,6 +500,12 @@ final class ProjectWriteController
 
         // Last-resort fallback: timestamp suffix
         return $base.'-'.now()->format('YmdHis');
+    }
+
+    /** The user must be a member of the workspace, not just any account. */
+    private function workspaceMemberRule(Workspace $workspace): Exists
+    {
+        return Rule::exists('workspace_members', 'user_id')->where('workspace_id', $workspace->id);
     }
 
     private function workspace(): Workspace
