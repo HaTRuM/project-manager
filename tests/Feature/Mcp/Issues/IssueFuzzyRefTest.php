@@ -64,6 +64,34 @@ it('prefers the only open issue over finished ones', function () {
     expect($body['identifier'])->toBe($this->f['child']->identifier());
 });
 
+it('never guesses the open one on a write', function () {
+    $this->migracion->update(['workflow_state_id' => $this->f['states']['Done']->id]);
+
+    AimsServer::actingAs($this->f['user'])
+        ->tool(IssuesTransition::class, ['query' => 'cita', 'to' => 'Todo'])
+        ->assertHasErrors(['Varias tareas coinciden con «cita»', $this->migracion->identifier()]);
+
+    expect($this->migracion->fresh()->workflow_state_id)->toBe($this->f['states']['Done']->id);
+});
+
+it('understands identifiers mangled by speech', function (string $spoken) {
+    $number = $this->f['loose']->number;
+
+    $body = mcpToolJson(AimsServer::actingAs($this->f['user'])
+        ->tool(IssuesGet::class, ['identifier' => sprintf($spoken, $number)])->assertOk());
+
+    expect($body['identifier'])->toBe($this->f['loose']->identifier());
+})->with(['eng %d', 'ENG%d', 'ENG - %d']);
+
+it('keeps words like "fase 2" as a title when no team has that key', function () {
+    $fase = makeIssue($this->f['team'], $this->f['workspace'], $this->f['states']['Todo'], ['title' => 'Fase 2 del portal']);
+
+    $body = mcpToolJson(AimsServer::actingAs($this->f['user'])
+        ->tool(IssuesGet::class, ['query' => 'fase 2'])->assertOk());
+
+    expect($body['identifier'])->toBe($fase->identifier());
+});
+
 it('says so when nothing matches', function () {
     AimsServer::actingAs($this->f['user'])
         ->tool(IssuesGet::class, ['query' => 'facturación electrónica'])

@@ -65,11 +65,22 @@ trait ResolvesIssueRefs
      * and accents and needs every word of 3+ letters; archived issues never
      * match. Several matches → an error listing them so the caller can pick.
      *
+     * Transcribed speech mangles identifiers ("ENG 3", "eng3"): those count
+     * as an identifier when the team key exists, so "fase 2" stays a title.
+     *
+     * `$preferOpen` lets a read pick the single open match among closed
+     * ones; writes keep it off so they never act on a guess.
+     *
      * @return array{0: ?Issue, 1: ?string, 2: bool} [issue, error message, matched by title]
      */
-    private function resolveIssueRef(Workspace $workspace, ?string $identifier, ?string $query): array
+    private function resolveIssueRef(Workspace $workspace, ?string $identifier, ?string $query, bool $preferOpen = false): array
     {
         $identifier = trim((string) $identifier);
+        $text = $identifier !== '' ? $identifier : trim((string) $query);
+
+        if ($text === '') {
+            return [null, 'Pass identifier (TEAMKEY-N, e.g. "LAM-275") or query (words from the issue title).', false];
+        }
 
         if ($identifier !== '' && preg_match('/^[A-Za-z]+-\d+$/', $identifier) === 1) {
             [$issue, $error] = $this->findIssueByIdentifier($workspace, $identifier);
@@ -77,12 +88,14 @@ trait ResolvesIssueRefs
             return [$issue, $error, false];
         }
 
-        $text = $identifier !== '' ? $identifier : trim((string) $query);
-        if ($text === '') {
-            return [null, 'Pass identifier (TEAMKEY-N, e.g. "LAM-275") or query (words from the issue title).', false];
+        if (preg_match('/^([A-Za-z]+)\s*-?\s*(\d+)$/', $text, $m) === 1
+            && Team::query()->where('workspace_id', $workspace->getKey())->where('key', strtoupper($m[1]))->exists()) {
+            [$issue, $error] = $this->findIssueByIdentifier($workspace, $m[1].'-'.$m[2]);
+
+            return [$issue, $error, false];
         }
 
-        [$issue, $error] = $this->findIssueByTitle($workspace, $text);
+        [$issue, $error] = $this->findIssueByTitle($workspace, $text, $preferOpen);
 
         return [$issue, $error, true];
     }
@@ -90,7 +103,7 @@ trait ResolvesIssueRefs
     /**
      * @return array{0: ?Issue, 1: ?string}
      */
-    private function findIssueByTitle(Workspace $workspace, string $text): array
+    private function findIssueByTitle(Workspace $workspace, string $text, bool $preferOpen): array
     {
         $normalize = static fn (string $s): string => Str::lower(Str::ascii($s));
         $words = array_values(array_filter(
@@ -127,9 +140,9 @@ trait ResolvesIssueRefs
 
         $exact = $matches->filter(static fn (Issue $i): bool => $normalize((string) $i->title) === $normalize($text));
         $pick = match (true) {
+            $matches->count() === 1 => $matches->first(),
             $exact->count() === 1 => $exact->first(),
-            $open->count() === 1 => $open->first(),
-            $open->isEmpty() && $matches->count() === 1 => $matches->first(),
+            $preferOpen && $open->count() === 1 => $open->first(),
             default => null,
         };
 
@@ -138,8 +151,9 @@ trait ResolvesIssueRefs
             return [Issue::query()->with('team:id,key')->findOrFail($pick->getKey()), null];
         }
 
-        $candidates = ($open->isNotEmpty() ? $open : $matches)
+        $candidates = $matches
             ->sortByDesc('updated_at')
+            ->sortBy(static fn (Issue $i): int => $isOpen($i) ? 0 : 1)
             ->take(5)
             ->map(fn (Issue $i): string => $this->issueIdentifier($i).' «'.$i->title.'»'
                 .($i->workflowState ? ' ('.$i->workflowState->name.')' : ''))

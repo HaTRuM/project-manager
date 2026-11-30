@@ -36,6 +36,23 @@ it('moves the issue to the trash with the identifier and confirm', function () {
         ->and(Issue::withTrashed()->find($this->issue->id))->not->toBeNull();
 });
 
+it('deletes with a spoken identifier and confirm', function () {
+    AimsServer::actingAs($this->f['user'])->tool(IssuesDelete::class, ['identifier' => 'eng '.$this->issue->number, 'confirm' => true])
+        ->assertOk();
+
+    expect(Issue::query()->find($this->issue->id))->toBeNull();
+});
+
+it('unarchives by identifier', function () {
+    $this->issue->forceFill(['archived_at' => now()])->save();
+
+    AimsServer::actingAs($this->f['user'])->tool(IssuesArchive::class, ['identifier' => $this->id, 'unarchive' => true])
+        ->assertOk()
+        ->assertSee('vuelve a estar activa');
+
+    expect($this->issue->fresh()->archived_at)->toBeNull();
+});
+
 it('does not delete with confirm false', function () {
     AimsServer::actingAs($this->f['user'])->tool(IssuesDelete::class, ['identifier' => $this->id, 'confirm' => false])
         ->assertHasErrors(['confirm: true']);

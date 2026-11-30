@@ -49,7 +49,7 @@ class IssuesGet extends Tool
             'query' => 'nullable|string|max:255',
         ])->validate();
 
-        [$found, $error] = $this->resolveIssueRef($workspace, $data['identifier'] ?? null, $data['query'] ?? null);
+        [$found, $error] = $this->resolveIssueRef($workspace, $data['identifier'] ?? null, $data['query'] ?? null, preferOpen: true);
         if ($found === null) {
             return Response::error((string) $error);
         }
