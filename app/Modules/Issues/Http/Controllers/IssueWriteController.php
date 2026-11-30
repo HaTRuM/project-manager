@@ -119,7 +119,7 @@ final class IssueWriteController
         if (array_key_exists('workflow_state_id', $data)) {
             $newState = WorkflowState::query()->find($data['workflow_state_id']);
             if ($newState === null || (int) $newState->team_id !== (int) $issue->team_id) {
-                abort(422, 'Invalid state for this team.');
+                abort(422, 'El estado no es válido para este equipo.');
             }
             $type = $newState->type;
             if ($type === 'started' && $issue->started_at === null) {
@@ -210,11 +210,11 @@ final class IssueWriteController
     private function workspace(): Workspace
     {
         if (! app()->bound('current.workspace')) {
-            abort(404, 'No active workspace.');
+            abort(404, 'No hay un espacio de trabajo activo.');
         }
         $w = app('current.workspace');
         if (! $w instanceof Workspace) {
-            abort(404, 'No active workspace.');
+            abort(404, 'No hay un espacio de trabajo activo.');
         }
 
         return $w;

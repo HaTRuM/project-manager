@@ -1,11 +1,12 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/vue-starter-kit",
+    "name": "hatrum/aims",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "AIMS: gestor de tareas, backlog y sprints autoalojado.",
     "keywords": [
-        "laravel",
-        "framework"
+        "issue-tracker",
+        "scrum",
+        "laravel"
     ],
     "license": "MIT",
     "require": {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Projects\Support;
 
 use App\Models\User;
+use App\Modules\Issues\Enums\IssuePriority;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Projects\Models\ProjectActivity;
 use App\Modules\Projects\Models\ProjectMilestone;
@@ -136,13 +137,11 @@ final class ProjectActivityRecorder
 
         $newPriority = (int) ($project->priority ?? 0);
         if ((int) $before['priority'] !== $newPriority) {
-            $labels = [
-                0 => 'No priority',
-                1 => 'Urgent',
-                2 => 'High',
-                3 => 'Medium',
-                4 => 'Low',
-            ];
+            $labels = array_column(
+                array_map(fn (IssuePriority $p) => ['v' => $p->value, 'l' => $p->label()], IssuePriority::cases()),
+                'l',
+                'v',
+            );
             ProjectActivity::create($base + [
                 'kind' => 'priority_changed',
                 'payload' => [

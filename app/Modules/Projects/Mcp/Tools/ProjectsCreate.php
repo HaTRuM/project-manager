@@ -9,6 +9,7 @@ use App\Core\Mcp\ResolvesWorkspace;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Projects\Support\ProjectActivityRecorder;
 use App\Modules\Teams\Models\Team;
+use App\Support\Palette;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -139,7 +140,7 @@ class ProjectsCreate extends Tool
                 'state' => $data['state'] ?? 'backlog',
                 'lead_user_id' => $leadId,
                 'creator_user_id' => $creatorId,
-                'color' => $data['color'] ?? '#6366f1',
+                'color' => $data['color'] ?? Palette::ENTITY,
                 'icon' => $data['icon'] ?? null,
                 'start_date' => $data['start_date'] ?? null,
                 'target_date' => $data['target_date'] ?? null,

@@ -15,11 +15,11 @@ enum IssuePriority: int
     public function label(): string
     {
         return match ($this) {
-            self::None => 'No priority',
-            self::Urgent => 'Urgent',
-            self::High => 'High',
-            self::Medium => 'Medium',
-            self::Low => 'Low',
+            self::None => 'Sin prioridad',
+            self::Urgent => 'Urgente',
+            self::High => 'Alta',
+            self::Medium => 'Media',
+            self::Low => 'Baja',
         };
     }
 }

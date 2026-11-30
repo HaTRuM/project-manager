@@ -31,7 +31,7 @@ final class TeamMemberWriteController
             ->exists();
         if (! $isWorkspaceMember) {
             throw ValidationException::withMessages([
-                'user_id' => 'That user is not a member of this workspace.',
+                'user_id' => 'Ese usuario no es miembro de este espacio de trabajo.',
             ]);
         }
 
@@ -62,7 +62,7 @@ final class TeamMemberWriteController
     {
         $workspace = app()->bound('current.workspace') ? app('current.workspace') : null;
         if (! $workspace instanceof Workspace) {
-            throw new NotFoundHttpException('No active workspace.');
+            throw new NotFoundHttpException('No hay un espacio de trabajo activo.');
         }
 
         $user = $request->user();

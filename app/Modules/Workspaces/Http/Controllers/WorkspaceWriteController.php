@@ -42,7 +42,7 @@ final class WorkspaceWriteController
         $provisioner = app(WorkspaceProvisioner::class);
         if ($provisioner->hasReachedLimit($user)) {
             throw ValidationException::withMessages([
-                'name' => sprintf('You already own the maximum of %d workspaces.', $provisioner->limitPerUser()),
+                'name' => sprintf('Ya eres propietario del máximo de %d espacios de trabajo.', $provisioner->limitPerUser()),
             ]);
         }
 

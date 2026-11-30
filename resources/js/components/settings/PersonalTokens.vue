@@ -52,7 +52,7 @@ function formatDate(iso: string | null): string {
         return '—';
     }
 
-    return new Date(iso).toLocaleDateString(undefined, {
+    return new Date(iso).toLocaleDateString('es-ES', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
@@ -100,14 +100,14 @@ async function generate() {
         if (res.status === 422) {
             const json = await res.json();
             nameError.value =
-                json?.errors?.name?.[0] ?? 'Give the token a name.';
+                json?.errors?.name?.[0] ?? 'Ponle un nombre al token.';
 
             return;
         }
 
         if (res.status === 429) {
             nameError.value =
-                'Too many tokens generated. Try again in a minute.';
+                'Has generado demasiados tokens. Vuelve a intentarlo en un minuto.';
 
             return;
         }
@@ -121,7 +121,7 @@ async function generate() {
         name.value = '';
         await load();
     } catch {
-        toast.error('Could not generate the token');
+        toast.error('No se ha podido generar el token');
     } finally {
         generating.value = false;
     }
@@ -141,10 +141,10 @@ async function revoke(id: string) {
             throw new Error(String(res.status));
         }
 
-        toast.success('Token revoked');
+        toast.success('Token revocado');
         await load();
     } catch {
-        toast.error('Could not revoke the token');
+        toast.error('No se ha podido revocar el token');
     } finally {
         revokingId.value = null;
         confirmingId.value = null;
@@ -153,15 +153,15 @@ async function revoke(id: string) {
 
 function copyFreshToken() {
     if (!freshToken.value || !navigator.clipboard) {
-        toast.error('Could not copy');
+        toast.error('No se ha podido copiar');
 
         return;
     }
 
     navigator.clipboard
         .writeText(freshToken.value.token)
-        .then(() => toast.success('Token copied'))
-        .catch(() => toast.error('Could not copy'));
+        .then(() => toast.success('Token copiado'))
+        .catch(() => toast.error('No se ha podido copiar'));
 }
 
 onMounted(load);
@@ -174,8 +174,8 @@ onMounted(load);
                 <Input
                     v-model="name"
                     maxlength="60"
-                    placeholder="Token name, e.g. Herdr on my laptop"
-                    aria-label="Token name"
+                    placeholder="Nombre del token, p. ej. Herdr en mi portátil"
+                    aria-label="Nombre del token"
                     data-test="personal-token-name"
                 />
                 <p
@@ -192,7 +192,7 @@ onMounted(load);
                 data-test="personal-token-generate"
             >
                 <KeyRound class="size-4" />
-                Generate token
+                Generar token
             </Button>
         </form>
 
@@ -216,26 +216,28 @@ onMounted(load);
                     @click="copyFreshToken"
                 >
                     <Copy class="size-3.5" />
-                    Copy
+                    Copiar
                 </Button>
             </div>
             <p class="text-[12px] text-muted-foreground">
-                This token will not be shown again. Store it now.
+                Este token no se volverá a mostrar. Guárdalo ahora.
             </p>
         </div>
 
         <p v-if="loading" class="text-[13px] text-muted-foreground">
-            Loading tokens…
+            Cargando tokens…
         </p>
         <p v-else-if="loadFailed" class="text-[13px] text-destructive">
-            Could not load your tokens.
-            <button type="button" class="underline" @click="load">Retry</button>
+            No se han podido cargar tus tokens.
+            <button type="button" class="underline" @click="load">
+                Reintentar
+            </button>
         </p>
         <p
             v-else-if="tokens.length === 0"
             class="text-[13px] text-muted-foreground"
         >
-            No personal tokens yet.
+            Todavía no tienes tokens personales.
         </p>
         <ul
             v-else
@@ -250,10 +252,10 @@ onMounted(load);
                     <div
                         class="truncate text-[13px] font-medium text-foreground"
                     >
-                        {{ t.name || 'Unnamed token' }}
+                        {{ t.name || 'Token sin nombre' }}
                     </div>
                     <div class="text-[11.5px] text-muted-foreground">
-                        Created {{ formatDate(t.created_at) }} · Expires
+                        Creado el {{ formatDate(t.created_at) }} · Caduca el
                         {{ formatDate(t.expires_at) }}
                     </div>
                 </div>
@@ -263,7 +265,7 @@ onMounted(load);
                     class="flex shrink-0 items-center gap-2"
                 >
                     <span class="text-[12px] text-muted-foreground"
-                        >Revoke?</span
+                        >¿Revocar?</span
                     >
                     <Button
                         type="button"
@@ -272,7 +274,7 @@ onMounted(load);
                         :disabled="revokingId === t.id"
                         @click="revoke(t.id)"
                     >
-                        Revoke
+                        Revocar
                     </Button>
                     <Button
                         type="button"
@@ -280,7 +282,7 @@ onMounted(load);
                         size="sm"
                         @click="confirmingId = null"
                     >
-                        Cancel
+                        Cancelar
                     </Button>
                 </div>
                 <Button
@@ -289,11 +291,11 @@ onMounted(load);
                     variant="ghost"
                     size="sm"
                     class="shrink-0"
-                    :aria-label="`Revoke ${t.name ?? 'token'}`"
+                    :aria-label="`Revocar ${t.name ?? 'token'}`"
                     @click="confirmingId = t.id"
                 >
                     <Trash2 class="size-3.5" />
-                    Revoke
+                    Revocar
                 </Button>
             </li>
         </ul>

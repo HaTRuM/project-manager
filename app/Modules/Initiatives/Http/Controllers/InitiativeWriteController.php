@@ -7,6 +7,7 @@ namespace App\Modules\Initiatives\Http\Controllers;
 use App\Modules\Initiatives\Models\Initiative;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Workspaces\Models\Workspace;
+use App\Support\Palette;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -53,7 +54,7 @@ final class InitiativeWriteController
             'state' => $state,
             'owner_user_id' => $data['owner_user_id'] ?? null,
             'parent_initiative_id' => $parentId,
-            'color' => $data['color'] ?? '#6366f1',
+            'color' => $data['color'] ?? Palette::ENTITY,
             'icon' => $data['icon'] ?? null,
             'start_date' => $data['start_date'] ?? null,
             'target_date' => $data['target_date'] ?? null,
@@ -183,11 +184,11 @@ final class InitiativeWriteController
     private function workspace(): Workspace
     {
         if (! app()->bound('current.workspace')) {
-            abort(404, 'No active workspace.');
+            abort(404, 'No hay un espacio de trabajo activo.');
         }
         $w = app('current.workspace');
         if (! $w instanceof Workspace) {
-            abort(404, 'No active workspace.');
+            abort(404, 'No hay un espacio de trabajo activo.');
         }
 
         return $w;

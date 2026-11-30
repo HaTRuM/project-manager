@@ -7,14 +7,15 @@ import Avatar from '@/components/repo/Avatar.vue';
 import DisplayMenu from '@/components/repo/issues/DisplayMenu.vue';
 import FilterMenu from '@/components/repo/issues/FilterMenu.vue';
 import InlineComposer from '@/components/repo/issues/InlineComposer.vue';
-import SaveViewButton from '@/components/repo/views/SaveViewButton.vue';
 import LabelBadge from '@/components/repo/LabelBadge.vue';
 import PriorityIcon from '@/components/repo/PriorityIcon.vue';
 import ProjectChip from '@/components/repo/ProjectChip.vue';
 import ProjectIcon from '@/components/repo/ProjectIcon.vue';
 import StatusIcon from '@/components/repo/StatusIcon.vue';
-import { startedProgressByState } from '@/lib/states';
+import SaveViewButton from '@/components/repo/views/SaveViewButton.vue';
 import { useFavourites } from '@/composables/useFavourites';
+import { ENTITY_COLOR } from '@/lib/palette';
+import { startedProgressByState } from '@/lib/states';
 
 type State = {
     id: number;
@@ -80,9 +81,18 @@ const safeFilters = computed(() => ({
 }));
 
 const workspacePage = usePage<{
-    workspace: { teams: Array<{ id: number; name: string; key: string; color: string | null }> } | null;
+    workspace: {
+        teams: Array<{
+            id: number;
+            name: string;
+            key: string;
+            color: string | null;
+        }>;
+    } | null;
 }>();
-const workspaceTeams = computed(() => workspacePage.props.workspace?.teams ?? []);
+const workspaceTeams = computed(
+    () => workspacePage.props.workspace?.teams ?? [],
+);
 
 const TYPE_RANK: Record<string, number> = {
     triage: 0,
@@ -175,7 +185,7 @@ const grouped = computed<GroupBucket[]>(() => {
         for (const [k, v] of assigned) {
             out.push({
                 key: `assignee:${k}`,
-                title: v.assignee?.name ?? 'Unknown',
+                title: v.assignee?.name ?? 'Desconocido',
                 count: v.issues.length,
                 issues: v.issues,
                 assignee: v.assignee,
@@ -186,7 +196,7 @@ const grouped = computed<GroupBucket[]>(() => {
             const v = buckets.get('none')!;
             out.push({
                 key: 'assignee:none',
-                title: 'Unassigned',
+                title: 'Sin asignar',
                 count: v.issues.length,
                 issues: v.issues,
                 assignee: null,
@@ -233,7 +243,7 @@ const grouped = computed<GroupBucket[]>(() => {
             const v = buckets.get('none')!;
             out.push({
                 key: 'project:none',
-                title: 'No project',
+                title: 'Sin proyecto',
                 count: v.issues.length,
                 issues: v.issues,
                 project: null,
@@ -273,14 +283,14 @@ const totalIssues = computed(() => (props.issues ?? []).length);
 
 const headerLabel = computed<string>(() => {
     if (safeFilters.value.assignee === 'me') {
-        return 'My Issues';
+        return 'Mis tareas';
     }
 
     if (safeFilters.value.assignee === 'unassigned') {
-        return 'Unassigned';
+        return 'Sin asignar';
     }
 
-    return 'All issues';
+    return 'Todas las tareas';
 });
 
 // ------- Tabs ------------------------------------------------------------
@@ -288,10 +298,10 @@ const tabs = computed(() => {
     const base = props.team ? `?team=${props.team.key}` : '';
 
     return [
-        { key: null, label: 'All issues', href: `/issues${base}` },
+        { key: null, label: 'Todas', href: `/issues${base}` },
         {
             key: 'active',
-            label: 'Active',
+            label: 'Activas',
             href: `/issues${base}${base ? '&' : '?'}state=started`,
         },
         {
@@ -322,7 +332,7 @@ function relativeTime(iso: string | null): string {
 
     const d = new Date(iso);
 
-    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return d.toLocaleDateString('es-ES', { month: 'short', day: 'numeric' });
 }
 
 // ------- Collapse persisted in localStorage -----------------------------
@@ -464,8 +474,8 @@ function onIdentifierClick(e: MouseEvent, identifier: string): void {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
         navigator.clipboard
             .writeText(identifier)
-            .then(() => toast.success(`Copied ${identifier}`))
-            .catch(() => toast.error('Could not copy'));
+            .then(() => toast.success(`${identifier} copiado`))
+            .catch(() => toast.error('No se pudo copiar'));
     }
 }
 </script>
@@ -482,7 +492,7 @@ function onIdentifierClick(e: MouseEvent, identifier: string): void {
                 <span
                     v-if="team"
                     class="flex size-5 items-center justify-center rounded-md text-[10px] font-semibold text-white"
-                    :style="{ backgroundColor: team.color || '#6366f1' }"
+                    :style="{ backgroundColor: team.color || ENTITY_COLOR }"
                 >
                     {{ team.key.charAt(0) }}
                 </span>
@@ -497,7 +507,7 @@ function onIdentifierClick(e: MouseEvent, identifier: string): void {
                             ? 'text-amber-400 hover:text-amber-300'
                             : 'text-muted-foreground hover:text-foreground'
                     "
-                    aria-label="Favourite"
+                    aria-label="Favorito"
                     @click="toggleFavourite"
                 >
                     <Star
@@ -505,12 +515,15 @@ function onIdentifierClick(e: MouseEvent, identifier: string): void {
                         :fill="favourited ? 'currentColor' : 'none'"
                     />
                 </button>
-                <SaveViewButton :filters="safeFilters" :teams="workspaceTeams" />
+                <SaveViewButton
+                    :filters="safeFilters"
+                    :teams="workspaceTeams"
+                />
             </div>
             <Link
                 href="/inbox"
                 class="text-muted-foreground transition-colors hover:text-foreground"
-                aria-label="Notifications"
+                aria-label="Notificaciones"
             >
                 <Bell class="size-3.5" />
             </Link>
@@ -555,15 +568,15 @@ function onIdentifierClick(e: MouseEvent, identifier: string): void {
         >
             <div class="max-w-sm">
                 <h2 class="text-base font-medium text-foreground">
-                    No issues yet
+                    Aún no hay tareas
                 </h2>
                 <p class="mt-2 text-sm text-muted-foreground">
-                    Press
+                    Pulsa
                     <kbd
                         class="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px]"
                         >C</kbd
                     >
-                    to create your first issue.
+                    para crear tu primera tarea.
                 </p>
             </div>
         </div>
@@ -643,7 +656,7 @@ function onIdentifierClick(e: MouseEvent, identifier: string): void {
                         v-if="team"
                         type="button"
                         class="rounded p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                        aria-label="New issue in this group"
+                        aria-label="Nueva tarea en este grupo"
                         @click.stop="openComposer(group.key)"
                     >
                         <Plus class="size-3.5" />
@@ -735,8 +748,8 @@ function onIdentifierClick(e: MouseEvent, identifier: string): void {
                             <span
                                 v-else
                                 class="flex size-5 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground"
-                                title="Unassigned"
-                                aria-label="Unassigned"
+                                title="Sin asignar"
+                                aria-label="Sin asignar"
                             ></span>
                         </Link>
                     </li>

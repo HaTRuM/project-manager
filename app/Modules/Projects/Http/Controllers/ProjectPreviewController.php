@@ -16,7 +16,7 @@ final class ProjectPreviewController
     {
         $workspace = app()->bound('current.workspace') ? app('current.workspace') : null;
         if (! $workspace instanceof Workspace) {
-            throw new NotFoundHttpException('No active workspace.');
+            throw new NotFoundHttpException('No hay un espacio de trabajo activo.');
         }
 
         $project = Project::query()

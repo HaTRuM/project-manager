@@ -49,6 +49,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { useFavourites } from '@/composables/useFavourites';
+import { ENTITY_COLOR } from '@/lib/palette';
+import { relativeTime as relativeTimeAgo } from '@/lib/utils';
 
 // Heavy / non-critical-path components are loaded asynchronously so they stay
 // out of the page's static import graph — and therefore out of Vite's asset
@@ -130,17 +132,15 @@ type Issue = {
         created_at: string | null;
         creator: { id: number; name: string; email: string } | null;
     }>;
-    latest_plan:
-        | {
-              id: number;
-              format: 'md' | 'html';
-              name: string;
-              url: string | null;
-              content_preview: string;
-              uploaded_at: string | null;
-              libs?: string[] | null;
-          }
-        | null;
+    latest_plan: {
+        id: number;
+        format: 'md' | 'html';
+        name: string;
+        url: string | null;
+        content_preview: string;
+        uploaded_at: string | null;
+        libs?: string[] | null;
+    } | null;
     latest_plan_content: string | null;
     plan_too_large: boolean;
     completed_at?: string | null;
@@ -269,7 +269,7 @@ function fmtDate(iso: string | null): string {
         return '—';
     }
 
-    return new Date(iso).toLocaleDateString(undefined, {
+    return new Date(iso).toLocaleDateString('es-ES', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
@@ -280,24 +280,10 @@ function relativeTime(iso: string | null): string {
         return '';
     }
 
-    const d = new Date(iso).getTime();
-    const diff = Math.max(0, Date.now() - d);
-    const m = Math.floor(diff / 60000);
-
-    if (m < 60) {
-        return `${m}m ago`;
-    }
-
-    const h = Math.floor(m / 60);
-
-    if (h < 24) {
-        return `${h}h ago`;
-    }
-
-    const days = Math.floor(h / 24);
+    const days = (Date.now() - new Date(iso).getTime()) / 86_400_000;
 
     if (days < 30) {
-        return `${days}d ago`;
+        return relativeTimeAgo(iso);
     }
 
     return fmtDate(iso);
@@ -447,7 +433,7 @@ const planUploadedLabel = computed<string | null>(() => {
     }
 
     try {
-        return new Date(at).toLocaleString();
+        return new Date(at).toLocaleString('es-ES');
     } catch {
         return at;
     }
@@ -475,12 +461,13 @@ function onResourceFile(e: Event) {
             preserveScroll: true,
             forceFormData: true,
             onSuccess: () => {
-                toast.success(`Uploaded "${file.name}"`);
+                toast.success(`«${file.name}» subido`);
             },
             onError: (errors) => {
                 const first = Object.values(errors)[0];
                 toast.error(
-                    (first as string | undefined) ?? 'Could not upload file',
+                    (first as string | undefined) ??
+                        'No se pudo subir el archivo',
                 );
             },
             onFinish: () => {
@@ -509,7 +496,7 @@ function submitLink() {
     const url = linkForm.value.url.trim();
 
     if (!name || !url) {
-        linkError.value = 'Name and URL are required.';
+        linkError.value = 'El nombre y la URL son obligatorios.';
 
         return;
     }
@@ -522,12 +509,12 @@ function submitLink() {
             preserveScroll: true,
             onSuccess: () => {
                 linkDialogOpen.value = false;
-                toast.success(`Saved "${name}"`);
+                toast.success(`«${name}» guardado`);
             },
             onError: (errors) => {
                 linkError.value =
                     (Object.values(errors)[0] as string | undefined) ??
-                    'Could not save link.';
+                    'No se pudo guardar el enlace.';
             },
             onFinish: () => {
                 linkSubmitting.value = false;
@@ -540,7 +527,7 @@ function deleteResource(id: number, name: string) {
     router.delete(`/issues/${props.issue.identifier}/resources/${id}`, {
         preserveScroll: true,
         onSuccess: () => {
-            toast.success(`Removed "${name}"`);
+            toast.success(`«${name}» eliminado`);
         },
     });
 }
@@ -580,20 +567,20 @@ function fmtBytes(bytes: number | null): string {
                 class="text-muted-foreground transition-colors hover:text-foreground"
                 :aria-label="
                     issue.project
-                        ? `Back to ${issue.project.name}`
-                        : 'Back to issues'
+                        ? `Volver a ${issue.project.name}`
+                        : 'Volver a las tareas'
                 "
                 :title="
                     issue.project
-                        ? `Back to ${issue.project.name}`
-                        : 'Back to issues'
+                        ? `Volver a ${issue.project.name}`
+                        : 'Volver a las tareas'
                 "
             >
                 <ArrowLeft class="size-4" />
             </Link>
             <span
                 class="flex size-5 items-center justify-center rounded-md text-[10px] font-semibold text-white"
-                :style="{ backgroundColor: team.color || '#6366f1' }"
+                :style="{ backgroundColor: team.color || ENTITY_COLOR }"
             >
                 {{ team.key.charAt(0) }}
             </span>
@@ -609,8 +596,12 @@ function fmtBytes(bytes: number | null): string {
                         ? 'text-amber-400 hover:text-amber-500'
                         : 'text-muted-foreground hover:text-foreground',
                 ]"
-                :aria-label="isStarred ? 'Unfavourite' : 'Favourite'"
-                :title="isStarred ? 'Unfavourite' : 'Favourite'"
+                :aria-label="
+                    isStarred ? 'Quitar de favoritos' : 'Añadir a favoritos'
+                "
+                :title="
+                    isStarred ? 'Quitar de favoritos' : 'Añadir a favoritos'
+                "
                 @click="toggleStar"
             >
                 <Star
@@ -623,9 +614,15 @@ function fmtBytes(bytes: number | null): string {
                 type="button"
                 class="ml-auto rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
                 :aria-label="
-                    railCollapsed ? 'Show right rail' : 'Hide right rail'
+                    railCollapsed
+                        ? 'Mostrar panel lateral'
+                        : 'Ocultar panel lateral'
                 "
-                :title="railCollapsed ? 'Show right rail' : 'Hide right rail'"
+                :title="
+                    railCollapsed
+                        ? 'Mostrar panel lateral'
+                        : 'Ocultar panel lateral'
+                "
                 @click="toggleRail"
             >
                 <component
@@ -672,11 +669,13 @@ function fmtBytes(bytes: number | null): string {
                                 class="inline-flex items-center gap-1 rounded border border-border bg-card px-1.5 py-0.5 text-[10px] tracking-normal text-muted-foreground normal-case"
                                 :title="
                                     planUploadedLabel
-                                        ? `Uploaded ${planUploadedLabel}`
+                                        ? `Subido el ${planUploadedLabel}`
                                         : undefined
                                 "
                             >
-                                {{ planFormat === 'html' ? 'HTML' : 'Markdown' }}
+                                {{
+                                    planFormat === 'html' ? 'HTML' : 'Markdown'
+                                }}
                             </span>
                         </div>
 
@@ -684,8 +683,8 @@ function fmtBytes(bytes: number | null): string {
                             v-if="!issue.latest_plan"
                             class="rounded-md border border-dashed border-border px-3 py-3 text-[12.5px] text-muted-foreground"
                         >
-                            No plan attached yet. Plans are uploaded by Claude
-                            through MCP.
+                            Aún no hay ningún plan adjunto. Claude sube los
+                            planes por MCP.
                         </div>
 
                         <div
@@ -708,7 +707,7 @@ function fmtBytes(bytes: number | null): string {
                                     rel="noopener noreferrer"
                                     class="text-[11.5px] hover:text-foreground hover:underline"
                                 >
-                                    Download
+                                    Descargar
                                 </a>
                             </div>
 
@@ -734,13 +733,13 @@ function fmtBytes(bytes: number | null): string {
                         <h2
                             class="mb-3 text-[12px] font-medium tracking-wide text-muted-foreground uppercase"
                         >
-                            Activity
+                            Actividad
                         </h2>
                         <div
                             v-if="!activityFeed.length"
                             class="text-[13px] text-muted-foreground"
                         >
-                            No activity yet.
+                            Aún no hay actividad.
                         </div>
                         <ul v-else class="flex flex-col">
                             <template
@@ -764,7 +763,7 @@ function fmtBytes(bytes: number | null): string {
                                             class="font-medium text-foreground"
                                             >{{
                                                 item.comment.user?.name ??
-                                                'Unknown'
+                                                'Desconocido'
                                             }}</span
                                         >
                                         <span class="text-muted-foreground">{{
@@ -803,7 +802,7 @@ function fmtBytes(bytes: number | null): string {
                             :aria-expanded="!sectionCollapsed.properties"
                             @click="toggleSection('properties')"
                         >
-                            <span>Properties</span>
+                            <span>Propiedades</span>
                             <component
                                 :is="
                                     sectionCollapsed.properties
@@ -859,7 +858,7 @@ function fmtBytes(bytes: number | null): string {
                             :aria-expanded="!sectionCollapsed.labels"
                             @click="toggleSection('labels')"
                         >
-                            <span>Labels</span>
+                            <span>Etiquetas</span>
                             <component
                                 :is="
                                     sectionCollapsed.labels
@@ -888,7 +887,7 @@ function fmtBytes(bytes: number | null): string {
                             :aria-expanded="!sectionCollapsed.project"
                             @click="toggleSection('project')"
                         >
-                            <span>Project</span>
+                            <span>Proyecto</span>
                             <component
                                 :is="
                                     sectionCollapsed.project
@@ -917,7 +916,7 @@ function fmtBytes(bytes: number | null): string {
                             :aria-expanded="!sectionCollapsed.resources"
                             @click="toggleSection('resources')"
                         >
-                            <span>Resources</span>
+                            <span>Recursos</span>
                             <component
                                 :is="
                                     sectionCollapsed.resources
@@ -984,8 +983,8 @@ function fmtBytes(bytes: number | null): string {
                                     <button
                                         type="button"
                                         class="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-accent hover:text-rose-400"
-                                        :aria-label="`Remove ${r.name}`"
-                                        :title="`Remove ${r.name}`"
+                                        :aria-label="`Quitar ${r.name}`"
+                                        :title="`Quitar ${r.name}`"
                                         @click="deleteResource(r.id, r.name)"
                                     >
                                         <X class="size-3.5" />
@@ -1006,22 +1005,19 @@ function fmtBytes(bytes: number | null): string {
                                         <Plus v-else class="size-3.5" />
                                         {{
                                             resourceUploading
-                                                ? 'Uploading…'
-                                                : 'Add document or link…'
+                                                ? 'Subiendo…'
+                                                : 'Añadir documento o enlace…'
                                         }}
                                     </button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent
-                                    align="start"
-                                    class="w-52"
-                                >
+                                <DropdownMenuContent align="start" class="w-52">
                                     <DropdownMenuItem @select="pickFile">
                                         <Upload class="size-3.5" />
-                                        Upload file
+                                        Subir archivo
                                     </DropdownMenuItem>
                                     <DropdownMenuItem @select="openLinkDialog">
                                         <LinkIcon class="size-3.5" />
-                                        Add link
+                                        Añadir enlace
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -1038,7 +1034,7 @@ function fmtBytes(bytes: number | null): string {
                             :aria-expanded="!sectionCollapsed.github"
                             @click="toggleSection('github')"
                         >
-                            <span>Linked branches &amp; PRs</span>
+                            <span>Ramas y PR vinculadas</span>
                             <component
                                 :is="
                                     sectionCollapsed.github
@@ -1076,7 +1072,7 @@ function fmtBytes(bytes: number | null): string {
                             :aria-expanded="!sectionCollapsed.relations"
                             @click="toggleSection('relations')"
                         >
-                            <span>Relations</span>
+                            <span>Relaciones</span>
                             <component
                                 :is="
                                     sectionCollapsed.relations
@@ -1095,7 +1091,7 @@ function fmtBytes(bytes: number | null): string {
                                 <div
                                     class="mb-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase"
                                 >
-                                    Sub-issue of
+                                    Subtarea de
                                 </div>
                                 <Link
                                     :href="`/issues/${issue.parent.identifier}`"
@@ -1116,7 +1112,7 @@ function fmtBytes(bytes: number | null): string {
                                 <div
                                     class="mb-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase"
                                 >
-                                    Sub-issues
+                                    Subtareas
                                 </div>
                                 <ul class="flex flex-col">
                                     <li
@@ -1148,7 +1144,9 @@ function fmtBytes(bytes: number | null): string {
                             </div>
 
                             <LinkedPullRequests
-                                :pull-requests="legacy_linked_pull_requests ?? []"
+                                :pull-requests="
+                                    legacy_linked_pull_requests ?? []
+                                "
                                 :branch-name="issue.git_branch_name"
                             />
                         </div>
@@ -1161,9 +1159,9 @@ function fmtBytes(bytes: number | null): string {
         <Dialog v-model:open="linkDialogOpen">
             <DialogContent class="sm:max-w-[460px]">
                 <DialogHeader>
-                    <DialogTitle>Add link</DialogTitle>
+                    <DialogTitle>Añadir enlace</DialogTitle>
                     <DialogDescription>
-                        Save an external URL alongside this issue.
+                        Guarda una URL externa junto a esta tarea.
                     </DialogDescription>
                 </DialogHeader>
                 <form class="space-y-4" @submit.prevent="submitLink">
@@ -1171,13 +1169,13 @@ function fmtBytes(bytes: number | null): string {
                         <label
                             class="text-[12px] font-medium text-foreground"
                             for="issue-link-name"
-                            >Name</label
+                            >Nombre</label
                         >
                         <Input
                             id="issue-link-name"
                             v-model="linkForm.name"
                             type="text"
-                            placeholder="e.g. Design spec"
+                            placeholder="p. ej., Especificación de diseño"
                             class="h-8 text-[13px]"
                             autofocus
                         />
@@ -1203,7 +1201,7 @@ function fmtBytes(bytes: number | null): string {
                         <DialogClose
                             class="rounded-md px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                         >
-                            Cancel
+                            Cancelar
                         </DialogClose>
                         <button
                             type="submit"
@@ -1214,7 +1212,9 @@ function fmtBytes(bytes: number | null): string {
                                 v-if="linkSubmitting"
                                 class="size-3.5 animate-spin"
                             />
-                            {{ linkSubmitting ? 'Saving…' : 'Save link' }}
+                            {{
+                                linkSubmitting ? 'Guardando…' : 'Guardar enlace'
+                            }}
                         </button>
                     </DialogFooter>
                 </form>

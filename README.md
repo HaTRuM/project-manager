@@ -1,12 +1,14 @@
 # AIMS — Advanced Issue Management System
 
-A self-hosted, keyboard-driven issue tracker for managing issues, projects, and cycles. Built as a fast workspace for small teams that want to run their own planning tool on their own infrastructure.
+A self-hosted, keyboard-driven tracker for tasks, projects, backlogs and sprints. Built as a fast workspace for small teams that want to run their own planning tool on their own infrastructure.
+
+The interface is in Spanish. [`docs/glosario.md`](docs/glosario.md) fixes the user-facing term for each concept (Issue → Tarea, Cycle → Sprint, Initiative → Objetivo…); code identifiers, routes and MCP tool names stay in English.
 
 ## Stack
 
 - **Laravel 13** + PHP 8.4 — modular monolith (`app/Modules/*`)
-- **Vue 3.5** + **Inertia 2** — single-page client, server-driven routing
-- **Tailwind CSS v4** + **shadcn-vue** + **Reka UI** — design system
+- **Vue 3.5** + **Inertia 3** — single-page client, server-driven routing
+- **Tailwind CSS v4** + **shadcn-vue** + **Reka UI** — design system (warm palette in `resources/css/app.css`, defaults in `app/Support/Palette.php` and `resources/js/lib/palette.ts`, Geist self-hosted)
 - **Vite** + **Wayfinder** — typed routes generated from Laravel
 - **MySQL** — primary store
 - **Pest / PHPUnit** — backend tests

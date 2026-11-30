@@ -7,6 +7,7 @@ use App\Modules\Favourites\Models\UserFavourite;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Workspaces\Models\Workspace;
 use App\Modules\Workspaces\Models\WorkspaceMember;
+use App\Support\Palette;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -181,6 +182,6 @@ class HandleInertiaRequests extends Middleware
             return $settings['color'];
         }
 
-        return '#6366f1';
+        return Palette::ENTITY;
     }
 }

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { ENTITY_COLOR } from '@/lib/palette';
 
 type Team = {
     id: number;
@@ -21,7 +22,7 @@ type Team = {
 const props = defineProps<{ team: Team }>();
 
 const name = ref<string>(props.team.name);
-const color = ref<string>(props.team.color ?? '#6366f1');
+const color = ref<string>(props.team.color ?? ENTITY_COLOR);
 const icon = ref<string>(props.team.icon ?? '');
 const description = ref<string>(props.team.description ?? '');
 const githubRepo = ref<string>(props.team.github_repo_full_name ?? '');
@@ -33,7 +34,7 @@ watch(
     () => props.team,
     (next) => {
         name.value = next.name;
-        color.value = next.color ?? '#6366f1';
+        color.value = next.color ?? ENTITY_COLOR;
         icon.value = next.icon ?? '';
         description.value = next.description ?? '';
         githubRepo.value = next.github_repo_full_name ?? '';
@@ -63,11 +64,11 @@ function save() {
                 submitting.value = false;
             },
             onSuccess: () => {
-                successMessage.value = 'Saved.';
+                successMessage.value = 'Guardado.';
             },
             onError: (errors) => {
                 errorMessage.value =
-                    Object.values(errors)[0] ?? 'Could not save.';
+                    Object.values(errors)[0] ?? 'No se ha podido guardar.';
             },
         },
     );
@@ -75,7 +76,7 @@ function save() {
 </script>
 
 <template>
-    <Head :title="`${team.name} · Settings`" />
+    <Head :title="`${team.name} · Ajustes`" />
 
     <div class="flex h-full flex-1 flex-col overflow-hidden">
         <header
@@ -83,25 +84,25 @@ function save() {
         >
             <span
                 class="flex size-6 items-center justify-center rounded-md text-[10px] font-semibold text-white uppercase"
-                :style="{ backgroundColor: team.color || '#6366f1' }"
+                :style="{ backgroundColor: team.color || ENTITY_COLOR }"
             >
                 {{ team.key.charAt(0) }}
             </span>
             <h1 class="text-[13px] font-medium">{{ team.name }}</h1>
             <span class="text-[12px] text-muted-foreground uppercase"
-                >Settings</span
+                >Ajustes</span
             >
             <Link
                 :href="`/teams/${team.key}/labels`"
                 class="ml-auto rounded-md px-2.5 py-1 text-[12.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-                Labels
+                Etiquetas
             </Link>
             <Link
                 :href="`/teams/${team.key}/members`"
                 class="rounded-md px-2.5 py-1 text-[12.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-                Members
+                Miembros
             </Link>
         </header>
 
@@ -110,11 +111,11 @@ function save() {
                 <Heading
                     variant="small"
                     title="General"
-                    description="Name, key, color, and icon."
+                    description="Nombre, clave, color e icono."
                 />
                 <form class="space-y-6" @submit.prevent="save">
                     <div class="grid gap-2">
-                        <Label for="t-name">Team name</Label>
+                        <Label for="t-name">Nombre del equipo</Label>
                         <Input
                             id="t-name"
                             v-model="name"
@@ -124,7 +125,7 @@ function save() {
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="t-key">Team key</Label>
+                        <Label for="t-key">Clave del equipo</Label>
                         <Input
                             id="t-key"
                             :model-value="team.key"
@@ -132,9 +133,10 @@ function save() {
                             class="font-mono text-[12.5px] text-muted-foreground"
                         />
                         <p class="text-[12px] text-muted-foreground">
-                            Issue identifiers use this key (e.g.
+                            Los identificadores de las tareas usan esta clave
+                            (p. ej.
                             <span class="font-mono">{{ team.key }}-123</span>);
-                            it cannot be changed.
+                            no se puede cambiar.
                         </p>
                     </div>
 
@@ -157,21 +159,21 @@ function save() {
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="t-icon">Icon</Label>
+                        <Label for="t-icon">Icono</Label>
                         <Input
                             id="t-icon"
                             v-model="icon"
-                            placeholder="emoji or short code"
+                            placeholder="emoji o código corto"
                             maxlength="32"
                         />
                         <p class="text-[12px] text-muted-foreground">
-                            Optional emoji shown next to the team in some
-                            surfaces.
+                            Emoji opcional que se muestra junto al equipo en
+                            algunas pantallas.
                         </p>
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="t-desc">Description</Label>
+                        <Label for="t-desc">Descripción</Label>
                         <textarea
                             id="t-desc"
                             v-model="description"
@@ -182,20 +184,20 @@ function save() {
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="t-repo">GitHub repository</Label>
+                        <Label for="t-repo">Repositorio de GitHub</Label>
                         <Input
                             id="t-repo"
                             v-model="githubRepo"
-                            placeholder="owner/repo"
+                            placeholder="propietario/repo"
                             maxlength="200"
                             class="font-mono text-[12.5px]"
                         />
                         <p class="text-[12px] text-muted-foreground">
-                            Branches and PRs from this repo are linked to issues
-                            in this team. Use the
-                            <span class="font-mono">owner/repo</span> form (e.g.
-                            <span class="font-mono">acme/web</span>). Leave
-                            empty to disable the link.
+                            Las ramas y PR de este repositorio se vinculan a las
+                            tareas de este equipo. Usa el formato
+                            <span class="font-mono">propietario/repo</span> (p.
+                            ej. <span class="font-mono">acme/web</span>). Déjalo
+                            vacío para desactivar la vinculación.
                         </p>
                     </div>
 
@@ -214,7 +216,7 @@ function save() {
 
                     <div class="flex items-center gap-4">
                         <Button :disabled="submitting" type="submit"
-                            >Save</Button
+                            >Guardar</Button
                         >
                     </div>
                 </form>
@@ -223,20 +225,23 @@ function save() {
 
                 <Heading
                     variant="small"
-                    title="Danger zone"
-                    description="Irreversible actions for this team."
+                    title="Zona de peligro"
+                    description="Acciones irreversibles para este equipo."
                 />
                 <div
                     class="rounded-md border border-destructive/30 bg-destructive/5 p-4"
                 >
                     <div class="flex items-center justify-between gap-4">
                         <div>
-                            <p class="text-[13px] font-medium">Archive team</p>
+                            <p class="text-[13px] font-medium">
+                                Archivar equipo
+                            </p>
                             <p class="text-[12px] text-muted-foreground">
-                                Hides the team from sidebars and search.
+                                Oculta el equipo de la barra lateral y de la
+                                búsqueda.
                             </p>
                         </div>
-                        <Button variant="destructive" disabled>Archive</Button>
+                        <Button variant="destructive" disabled>Archivar</Button>
                     </div>
                 </div>
             </div>

@@ -21,7 +21,7 @@ final class CycleResourceController
 
         $type = $request->input('type');
         if (! in_array($type, ['file', 'link'], true)) {
-            abort(422, 'Resource type must be "file" or "link".');
+            abort(422, 'El tipo de recurso debe ser "file" o "link".');
         }
 
         if ($type === 'file') {
@@ -129,11 +129,11 @@ final class CycleResourceController
     private function workspace(): Workspace
     {
         if (! app()->bound('current.workspace')) {
-            abort(404, 'No active workspace.');
+            abort(404, 'No hay un espacio de trabajo activo.');
         }
         $w = app('current.workspace');
         if (! $w instanceof Workspace) {
-            abort(404, 'No active workspace.');
+            abort(404, 'No hay un espacio de trabajo activo.');
         }
 
         return $w;

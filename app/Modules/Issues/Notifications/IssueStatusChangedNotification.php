@@ -43,14 +43,14 @@ final class IssueStatusChangedNotification extends Notification implements Shoul
             ->subject("Cambio de estado en {$identifier}: {$this->issue->title}")
             ->view('emails.notification', [
                 'heading' => 'Cambio de estado',
-                'intro' => 'El estado de una incidencia que creaste ha cambiado.',
+                'intro' => 'El estado de una tarea que creaste ha cambiado.',
                 'badge' => $identifier,
                 'headline' => $this->issue->title,
                 'meta' => $meta,
                 'statusFrom' => $this->fromState,
                 'statusTo' => $this->toState,
                 'actionUrl' => $url,
-                'actionText' => 'Ver incidencia',
+                'actionText' => 'Ver tarea',
                 'footnote' => null,
             ]);
     }

@@ -52,7 +52,7 @@ final class WorkspaceJoinDecisionNotification extends Notification implements Sh
                 'statusFrom' => null,
                 'statusTo' => null,
                 'actionUrl' => url('/onboarding'),
-                'actionText' => 'Explorar workspaces',
+                'actionText' => 'Explorar espacios de trabajo',
                 'footnote' => null,
             ]);
     }

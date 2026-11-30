@@ -204,11 +204,11 @@ final class GithubLinkController
     private function workspace(): Workspace
     {
         if (! app()->bound('current.workspace')) {
-            throw new NotFoundHttpException('No active workspace.');
+            throw new NotFoundHttpException('No hay un espacio de trabajo activo.');
         }
         $workspace = app('current.workspace');
         if (! $workspace instanceof Workspace) {
-            throw new NotFoundHttpException('No active workspace.');
+            throw new NotFoundHttpException('No hay un espacio de trabajo activo.');
         }
 
         return $workspace;

@@ -43,7 +43,7 @@ it('maps an issue to the board row', function () {
         'identifier' => 'ENG-'.$issue->number,
         'title' => 'Fix login',
         'state' => ['id' => $todo->id, 'name' => 'Todo', 'type' => 'unstarted', 'color' => '#475569'],
-        'priority' => ['value' => 2, 'label' => 'High'],
+        'priority' => ['value' => 2, 'label' => 'Alta'],
         'assignee' => ['id' => $fix['user']->id, 'name' => $fix['user']->name],
         'team' => ['key' => 'ENG', 'color' => $fix['team']->color],
         'project' => null,
@@ -67,7 +67,7 @@ it('returns nulls and empty arrays for an issue with nothing optional set', func
         ->and($row['project'])->toBeNull()
         ->and($row['cycle_number'])->toBeNull()
         ->and($row['labels'])->toBe([])
-        ->and($row['priority'])->toBe(['value' => 0, 'label' => 'No priority']);
+        ->and($row['priority'])->toBe(['value' => 0, 'label' => 'Sin prioridad']);
 });
 
 it('maps a workflow state', function () {

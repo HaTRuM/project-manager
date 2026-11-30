@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import Avatar from '@/components/repo/Avatar.vue';
 import IssueRefHoverCard from '@/components/repo/IssueRefHoverCard.vue';
 import StatusIcon from '@/components/repo/StatusIcon.vue';
+import { relativeTime } from '@/lib/utils';
 
 type Actor = { id: number; name: string; email: string };
 type Activity = {
@@ -16,22 +17,22 @@ type Activity = {
 
 const props = defineProps<{ activity: Activity }>();
 
-function relativeTime(iso: string | null): string {
-    if (!iso) {
-        return '';
+function formatDay(value: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+
+    if (!match) {
+        return value;
     }
-    const d = new Date(iso).getTime();
-    const diff = Math.max(0, Date.now() - d);
-    const m = Math.floor(diff / 60000);
-    if (m < 1) return 'just now';
-    if (m < 60) return `${m}m ago`;
-    const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
-    const days = Math.floor(h / 24);
-    if (days < 30) return `${days}d ago`;
-    const months = Math.floor(days / 30);
-    if (months < 12) return `${months}mo ago`;
-    return `${Math.floor(months / 12)}y ago`;
+
+    return new Date(
+        Number(match[1]),
+        Number(match[2]) - 1,
+        Number(match[3]),
+    ).toLocaleDateString('es-ES', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
 }
 
 function payloadString(key: string): string | undefined {
@@ -49,7 +50,7 @@ function payloadObject(key: string): Record<string, unknown> | undefined {
         : undefined;
 }
 
-const actorName = computed(() => props.activity.actor?.name ?? 'Someone');
+const actorName = computed(() => props.activity.actor?.name ?? 'Alguien');
 const fromState = computed(() => payloadObject('from'));
 const toState = computed(() => payloadObject('to'));
 const targetIdentifier = computed(() => payloadString('target_identifier'));
@@ -82,11 +83,11 @@ const userName = computed(() => payloadString('user_name'));
             <span class="text-foreground">{{ actorName }}</span>
 
             <template v-if="activity.kind === 'created'">
-                <span> created the issue</span>
+                <span> creó la tarea</span>
             </template>
 
             <template v-else-if="activity.kind === 'status_changed'">
-                <span> changed status from </span>
+                <span> cambió el estado de </span>
                 <span class="inline-flex items-center gap-1">
                     <StatusIcon
                         v-if="fromState"
@@ -96,7 +97,7 @@ const userName = computed(() => payloadString('user_name'));
                         fromState?.name ?? '—'
                     }}</span>
                 </span>
-                <span> to </span>
+                <span> a </span>
                 <span class="inline-flex items-center gap-1">
                     <StatusIcon
                         v-if="toState"
@@ -110,7 +111,7 @@ const userName = computed(() => payloadString('user_name'));
 
             <template v-else-if="activity.kind === 'priority_changed'">
                 <span>
-                    set priority to
+                    cambió la prioridad a
                     <span class="text-foreground">{{
                         payloadString('to_label') ?? '—'
                     }}</span></span
@@ -119,18 +120,18 @@ const userName = computed(() => payloadString('user_name'));
 
             <template v-else-if="activity.kind === 'assigned'">
                 <span>
-                    assigned to
+                    asignó a
                     <span class="text-foreground">{{
                         userName ?? '—'
                     }}</span></span
                 >
             </template>
             <template v-else-if="activity.kind === 'unassigned'">
-                <span> unassigned the issue</span>
+                <span> quitó el responsable de la tarea</span>
             </template>
 
             <template v-else-if="activity.kind === 'project_set'">
-                <span> added the issue to project </span>
+                <span> añadió la tarea al proyecto </span>
                 <Link
                     v-if="payloadString('project_slug')"
                     :href="`/projects/${payloadString('project_slug')}`"
@@ -142,14 +143,14 @@ const userName = computed(() => payloadString('user_name'));
                 }}</span>
             </template>
             <template v-else-if="activity.kind === 'project_unset'">
-                <span> removed the issue from its project</span>
+                <span> quitó la tarea de su proyecto</span>
             </template>
 
             <template v-else-if="activity.kind === 'cycle_set'">
                 <span>
-                    moved the issue to
+                    movió la tarea a
                     <span class="text-foreground">{{
-                        payloadString('cycle_name') ?? 'a cycle'
+                        payloadString('cycle_name') ?? 'un sprint'
                     }}</span></span
                 >
             </template>
@@ -162,8 +163,8 @@ const userName = computed(() => payloadString('user_name'));
             >
                 <span>{{
                     activity.kind === 'label_added'
-                        ? ' added label '
-                        : ' removed label '
+                        ? ' añadió la etiqueta '
+                        : ' quitó la etiqueta '
                 }}</span>
                 <span
                     class="inline-flex items-center gap-1 rounded-full border border-border bg-card px-1.5 py-px text-[11px] text-foreground"
@@ -177,7 +178,7 @@ const userName = computed(() => payloadString('user_name'));
             </template>
 
             <template v-else-if="activity.kind === 'relation_added'">
-                <span> added related issue </span>
+                <span> añadió la tarea relacionada </span>
                 <IssueRefHoverCard
                     v-if="targetIdentifier"
                     :identifier="targetIdentifier"
@@ -185,14 +186,14 @@ const userName = computed(() => payloadString('user_name'));
                     {{ targetIdentifier }}
                 </IssueRefHoverCard>
                 <span v-if="relationType === 'blocks'" class="text-foreground">
-                    as blocking</span
+                    como bloqueante</span
                 >
                 <span v-if="targetTitle" class="text-muted-foreground">
                     — {{ targetTitle }}</span
                 >
             </template>
             <template v-else-if="activity.kind === 'relation_removed'">
-                <span> removed relation to </span>
+                <span> quitó la relación con </span>
                 <IssueRefHoverCard
                     v-if="targetIdentifier"
                     :identifier="targetIdentifier"
@@ -200,54 +201,54 @@ const userName = computed(() => payloadString('user_name'));
             </template>
 
             <template v-else-if="activity.kind === 'mentioned'">
-                <span> mentioned </span>
+                <span> mencionó a </span>
                 <span class="text-foreground"
                     >@{{
                         (
                             activity.payload?.mentioned_user_names as
                                 | string[]
                                 | undefined
-                        )?.[0] ?? 'someone'
+                        )?.[0] ?? 'alguien'
                     }}</span
                 >
             </template>
 
             <template v-else-if="activity.kind === 'title_changed'">
-                <span> renamed the issue to </span>
+                <span> renombró la tarea a </span>
                 <span class="text-foreground">{{
                     payloadString('to') ?? '—'
                 }}</span>
             </template>
 
             <template v-else-if="activity.kind === 'description_changed'">
-                <span> updated the description</span>
+                <span> actualizó la descripción</span>
             </template>
 
             <template v-else-if="activity.kind === 'cycle_unset'">
-                <span> removed the issue from its cycle</span>
+                <span> quitó la tarea de su sprint</span>
             </template>
 
             <template v-else-if="activity.kind === 'milestone_set'">
                 <span>
-                    moved the issue to milestone
+                    movió la tarea al hito
                     <span class="text-foreground">{{
-                        payloadString('milestone_name') ?? 'a milestone'
+                        payloadString('milestone_name') ?? 'un hito'
                     }}</span>
                 </span>
             </template>
 
             <template v-else-if="activity.kind === 'milestone_unset'">
-                <span> removed the issue from its milestone</span>
+                <span> quitó la tarea de su hito</span>
             </template>
 
             <template v-else-if="activity.kind === 'due_date_changed'">
                 <span v-if="payloadString('to')">
-                    set the due date to
+                    fijó la fecha límite para el
                     <span class="text-foreground">{{
-                        payloadString('to')
+                        formatDay(payloadString('to') ?? '')
                     }}</span>
                 </span>
-                <span v-else> cleared the due date</span>
+                <span v-else> quitó la fecha límite</span>
             </template>
 
             <template v-else-if="activity.kind === 'estimate_changed'">
@@ -257,27 +258,27 @@ const userName = computed(() => payloadString('user_name'));
                         payloadNumber('to') !== 0
                     "
                 >
-                    set the estimate to
+                    fijó la estimación en
                     <span class="text-foreground">{{
                         payloadNumber('to')
                     }}</span>
                 </span>
-                <span v-else> cleared the estimate</span>
+                <span v-else> quitó la estimación</span>
             </template>
 
             <template v-else-if="activity.kind === 'archived'">
-                <span> archived the issue</span>
+                <span> archivó la tarea</span>
             </template>
             <template v-else-if="activity.kind === 'unarchived'">
-                <span> unarchived the issue</span>
+                <span> restauró la tarea</span>
             </template>
 
             <template v-else-if="activity.kind === 'resource_added'">
                 <span>
                     {{
                         payloadString('resource_type') === 'link'
-                            ? ' added link '
-                            : ' uploaded '
+                            ? ' añadió el enlace '
+                            : ' subió '
                     }}
                 </span>
                 <a
@@ -296,8 +297,8 @@ const userName = computed(() => payloadString('user_name'));
                 <span>
                     {{
                         payloadString('resource_type') === 'link'
-                            ? ' removed link '
-                            : ' removed file '
+                            ? ' quitó el enlace '
+                            : ' quitó el archivo '
                     }}
                 </span>
                 <span class="text-foreground">{{
@@ -306,17 +307,17 @@ const userName = computed(() => payloadString('user_name'));
             </template>
 
             <template v-else-if="activity.kind === 'branch_linked'">
-                <span> linked branch </span>
+                <span> vinculó la rama </span>
                 <span class="font-mono text-foreground">{{
                     payloadString('branch_name') ?? '—'
                 }}</span>
             </template>
             <template v-else-if="activity.kind === 'branch_merged'">
-                <span> merged </span>
+                <span> fusionó </span>
                 <span class="font-mono text-foreground">{{
                     payloadString('branch_name') ?? '—'
                 }}</span>
-                <span v-if="payloadString('base_branch')"> into </span>
+                <span v-if="payloadString('base_branch')"> en </span>
                 <span
                     v-if="payloadString('base_branch')"
                     class="font-mono text-foreground"

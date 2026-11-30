@@ -23,7 +23,7 @@ final class InvitationWriteController
             abort(401);
         }
         if (! app()->bound('current.workspace')) {
-            abort(404, 'No active workspace.');
+            abort(404, 'No hay un espacio de trabajo activo.');
         }
         /** @var Workspace $workspace */
         $workspace = app('current.workspace');

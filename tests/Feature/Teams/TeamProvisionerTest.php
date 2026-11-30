@@ -19,7 +19,7 @@ it('creates a team and seeds the six canonical workflow states', function () {
         ->and($team->issue_counter)->toBe(0);
 
     $states = WorkflowState::where('team_id', $team->id)->orderBy('position')->get();
-    expect($states->pluck('name')->all())->toBe(['Triage', 'Backlog', 'Todo', 'In Progress', 'Done', 'Canceled'])
+    expect($states->pluck('name')->all())->toBe(['Por revisar', 'Backlog', 'Pendiente', 'En curso', 'Hecho', 'Cancelada'])
         ->and($states->pluck('type')->all())->toBe(['triage', 'backlog', 'unstarted', 'started', 'completed', 'canceled']);
 });
 

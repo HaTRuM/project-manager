@@ -34,8 +34,8 @@ final class WorkspaceInvitationNotification extends Notification implements Shou
         return (new MailMessage)
             ->subject("Invitación a {$this->workspaceName} en ".config('app.name'))
             ->view('emails.notification', [
-                'heading' => 'Te han invitado a un workspace',
-                'intro' => "{$by} a unirte al workspace «{$this->workspaceName}» en ".config('app.name').'.',
+                'heading' => 'Te han invitado a un espacio de trabajo',
+                'intro' => "{$by} a unirte al espacio de trabajo «{$this->workspaceName}» en ".config('app.name').'.',
                 'badge' => null,
                 'headline' => $this->workspaceName,
                 'meta' => [

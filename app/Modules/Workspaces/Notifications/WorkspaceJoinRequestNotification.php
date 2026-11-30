@@ -28,7 +28,7 @@ final class WorkspaceJoinRequestNotification extends Notification implements Sho
             ->subject("Solicitud para unirse a {$this->workspace->name}")
             ->view('emails.notification', [
                 'heading' => 'Nueva solicitud de acceso',
-                'intro' => "{$this->requesterName} ha solicitado unirse al workspace «{$this->workspace->name}».",
+                'intro' => "{$this->requesterName} ha solicitado unirse al espacio de trabajo «{$this->workspace->name}».",
                 'badge' => null,
                 'headline' => $this->workspace->name,
                 'meta' => [['label' => 'Solicitante', 'value' => $this->requesterName]],
@@ -36,7 +36,7 @@ final class WorkspaceJoinRequestNotification extends Notification implements Sho
                 'statusTo' => null,
                 'actionUrl' => route('workspace.members'),
                 'actionText' => 'Revisar solicitudes',
-                'footnote' => 'Recibes este correo porque administras este workspace.',
+                'footnote' => 'Recibes este correo porque administras este espacio de trabajo.',
             ]);
     }
 }

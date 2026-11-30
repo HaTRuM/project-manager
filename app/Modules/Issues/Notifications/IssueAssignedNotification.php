@@ -44,17 +44,17 @@ final class IssueAssignedNotification extends Notification implements ShouldQueu
         return (new MailMessage)
             ->subject("Se te ha asignado {$identifier}: {$this->issue->title}")
             ->view('emails.notification', [
-                'heading' => 'Se te ha asignado una incidencia',
+                'heading' => 'Se te ha asignado una tarea',
                 'intro' => $this->actorName !== null
-                    ? "{$this->actorName} te ha asignado esta incidencia."
-                    : 'Se te ha asignado esta incidencia.',
+                    ? "{$this->actorName} te ha asignado esta tarea."
+                    : 'Se te ha asignado esta tarea.',
                 'badge' => $identifier,
                 'headline' => $this->issue->title,
                 'meta' => $meta,
                 'statusFrom' => null,
                 'statusTo' => null,
                 'actionUrl' => $url,
-                'actionText' => 'Ver incidencia',
+                'actionText' => 'Ver tarea',
                 'footnote' => null,
             ]);
     }

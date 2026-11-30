@@ -34,7 +34,7 @@ final class WorkspaceProvisioner
         ?string $teamName = null,
         ?string $teamKey = null,
     ): Workspace {
-        $name = trim($name) !== '' ? trim($name) : 'Workspace';
+        $name = trim($name) !== '' ? trim($name) : 'Espacio de trabajo';
         $policy = in_array($joinPolicy, self::JOIN_POLICIES, true) ? $joinPolicy : self::DEFAULT_JOIN_POLICY;
         $teamName = (is_string($teamName) && trim($teamName) !== '') ? trim($teamName) : $name;
 

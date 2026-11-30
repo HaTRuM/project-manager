@@ -31,7 +31,7 @@ final class CommentTelegramFormatter
         $verb = $isReply ? 'Respuesta' : 'Comentario';
 
         $header = '💬 <b>'.self::e($identifier).'</b> — '.$title;
-        $footer = '<a href="'.self::e($url).'">ver incidencia</a>';
+        $footer = '<a href="'.self::e($url).'">ver tarea</a>';
         if ($author !== null) {
             $footer .= ' · '.self::e($author);
         }

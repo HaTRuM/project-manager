@@ -6,6 +6,7 @@ namespace App\Modules\Initiatives\Mcp\Tools;
 
 use App\Core\Mcp\ResolvesWorkspace;
 use App\Modules\Initiatives\Models\Initiative;
+use App\Support\Palette;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -61,7 +62,7 @@ class InitiativesCreate extends Tool
             'description' => $data['description'] ?? null,
             'state' => $data['state'] ?? 'planned',
             'owner_user_id' => $ownerId,
-            'color' => $data['color'] ?? '#6366f1',
+            'color' => $data['color'] ?? Palette::ENTITY,
             'icon' => $data['icon'] ?? null,
             'start_date' => $data['start_date'] ?? null,
             'target_date' => $data['target_date'] ?? null,

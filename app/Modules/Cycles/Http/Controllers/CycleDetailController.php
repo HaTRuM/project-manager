@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Cycles\Http\Controllers;
 
 use App\Modules\Cycles\Models\Cycle;
+use App\Modules\Issues\Enums\IssuePriority;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
@@ -18,17 +19,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class CycleDetailController
 {
-    /**
-     * @var array<int,string>
-     */
-    private const PRIORITY_LABELS = [
-        0 => 'No priority',
-        1 => 'Urgent',
-        2 => 'High',
-        3 => 'Medium',
-        4 => 'Low',
-    ];
-
     public function show(Request $request, int $number): Response
     {
         $teamKey = $request->query('team');
@@ -36,7 +26,7 @@ final class CycleDetailController
 
         $workspace = app()->bound('current.workspace') ? app('current.workspace') : null;
         if (! $workspace instanceof Workspace) {
-            throw new NotFoundHttpException('No active workspace.');
+            throw new NotFoundHttpException('No hay un espacio de trabajo activo.');
         }
 
         if ($teamKey === null) {
@@ -168,7 +158,7 @@ final class CycleDetailController
             }
         }
         $priorityBreakdown = array_values(array_map(static function (array $row): array {
-            $row['label'] = self::PRIORITY_LABELS[$row['priority']] ?? 'No priority';
+            $row['label'] = (IssuePriority::tryFrom((int) $row['priority']) ?? IssuePriority::None)->label();
             $row['percent'] = $row['total'] > 0
                 ? (int) round(($row['completed'] / $row['total']) * 100)
                 : 0;

@@ -15,6 +15,7 @@ use App\Modules\Teams\Models\Label;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Workspaces\Models\Workspace;
 use App\Modules\Workspaces\Models\WorkspaceMember;
+use App\Support\Palette;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -85,7 +86,7 @@ final class ProjectWriteController
                 'creator_user_id' => $creatorId,
                 'start_date' => $data['start_date'] ?? null,
                 'target_date' => $data['target_date'] ?? null,
-                'color' => $data['color'] ?? '#6366f1',
+                'color' => $data['color'] ?? Palette::ENTITY,
                 'icon' => $data['icon'] ?? null,
                 'completed_at' => $completedAt,
             ]);
@@ -328,7 +329,7 @@ final class ProjectWriteController
             ->where('user_id', $data['user_id'])
             ->exists();
         if (! $isMember) {
-            abort(403, 'User is not a member of this workspace.');
+            abort(403, 'El usuario no es miembro de este espacio de trabajo.');
         }
 
         $member = ProjectMember::query()->firstOrCreate(
@@ -397,7 +398,7 @@ final class ProjectWriteController
             ->whereIn('team_id', $teamIds)
             ->exists();
         if (! $belongsToProjectTeam) {
-            abort(403, 'Label does not belong to one of the project teams.');
+            abort(403, 'La etiqueta no pertenece a ninguno de los equipos del proyecto.');
         }
 
         $alreadyAttached = $project->labels()->where('labels.id', $data['label_id'])->exists();
@@ -503,11 +504,11 @@ final class ProjectWriteController
     private function workspace(): Workspace
     {
         if (! app()->bound('current.workspace')) {
-            abort(404, 'No active workspace.');
+            abort(404, 'No hay un espacio de trabajo activo.');
         }
         $w = app('current.workspace');
         if (! $w instanceof Workspace) {
-            abort(404, 'No active workspace.');
+            abort(404, 'No hay un espacio de trabajo activo.');
         }
 
         return $w;

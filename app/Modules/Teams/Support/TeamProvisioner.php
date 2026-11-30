@@ -7,22 +7,23 @@ namespace App\Modules\Teams\Support;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
 use App\Modules\Workspaces\Models\Workspace;
+use App\Support\Palette;
 
 final class TeamProvisioner
 {
     /** @var list<array{name:string,type:string,color:string}> */
     private const DEFAULT_STATES = [
-        ['name' => 'Triage', 'type' => 'triage', 'color' => '#94a3b8'],
-        ['name' => 'Backlog', 'type' => 'backlog', 'color' => '#64748b'],
-        ['name' => 'Todo', 'type' => 'unstarted', 'color' => '#475569'],
-        ['name' => 'In Progress', 'type' => 'started', 'color' => '#facc15'],
-        ['name' => 'Done', 'type' => 'completed', 'color' => '#10b981'],
-        ['name' => 'Canceled', 'type' => 'canceled', 'color' => '#ef4444'],
+        ['name' => 'Por revisar', 'type' => 'triage', 'color' => Palette::STATE_TRIAGE],
+        ['name' => 'Backlog', 'type' => 'backlog', 'color' => Palette::STATE_BACKLOG],
+        ['name' => 'Pendiente', 'type' => 'unstarted', 'color' => Palette::STATE_UNSTARTED],
+        ['name' => 'En curso', 'type' => 'started', 'color' => Palette::STATE_STARTED],
+        ['name' => 'Hecho', 'type' => 'completed', 'color' => Palette::STATE_COMPLETED],
+        ['name' => 'Cancelada', 'type' => 'canceled', 'color' => Palette::STATE_CANCELED],
     ];
 
     public function create(Workspace $workspace, string $name, ?string $key = null, ?string $color = null, ?string $icon = null): Team
     {
-        $name = trim($name) !== '' ? trim($name) : 'Team';
+        $name = trim($name) !== '' ? trim($name) : 'Equipo';
 
         $finalKey = ($key !== null && $key !== '')
             ? $this->normalizeKey($key)
@@ -32,7 +33,7 @@ final class TeamProvisioner
             'workspace_id' => $workspace->id,
             'name' => $name,
             'key' => $finalKey,
-            'color' => ($color !== null && $color !== '') ? $color : '#6366f1',
+            'color' => ($color !== null && $color !== '') ? $color : Palette::ENTITY,
             'icon' => $icon,
             'issue_counter' => 0,
         ]);

@@ -7,6 +7,7 @@ namespace App\Modules\Teams\Http\Controllers;
 use App\Modules\Teams\Models\Label;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Workspaces\Models\Workspace;
+use App\Support\Palette;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,7 +63,7 @@ final class LabelWriteController
         $label = Label::query()->firstOrCreate(
             ['team_id' => $team->id, 'name' => $data['name']],
             [
-                'color' => $data['color'] ?? '#64748b',
+                'color' => $data['color'] ?? Palette::LABEL,
                 'description' => $data['description'] ?? null,
             ],
         );
@@ -136,11 +137,11 @@ final class LabelWriteController
     private function workspace(): Workspace
     {
         if (! app()->bound('current.workspace')) {
-            abort(404, 'No active workspace.');
+            abort(404, 'No hay un espacio de trabajo activo.');
         }
         $w = app('current.workspace');
         if (! $w instanceof Workspace) {
-            abort(404, 'No active workspace.');
+            abort(404, 'No hay un espacio de trabajo activo.');
         }
 
         return $w;

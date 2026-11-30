@@ -34,7 +34,7 @@ final class IssueActivityTelegramFormatter
         }
 
         $header = "{$emoji} <b>".self::e($identifier).'</b> — '.$title;
-        $footer = '<a href="'.self::e($url).'">ver incidencia</a>';
+        $footer = '<a href="'.self::e($url).'">ver tarea</a>';
         if ($actor !== null) {
             $footer .= ' · '.self::e($actor);
         }
@@ -51,7 +51,7 @@ final class IssueActivityTelegramFormatter
     private static function describe(string $kind, array $p): array
     {
         return match ($kind) {
-            'created' => ['🆕', 'Nueva incidencia'],
+            'created' => ['🆕', 'Nueva tarea'],
             'status_changed' => ['🔄', 'Estado: '.self::transition(
                 self::arr($p, 'from')['name'] ?? null,
                 self::arr($p, 'to')['name'] ?? null,
@@ -63,8 +63,8 @@ final class IssueActivityTelegramFormatter
             'description_changed' => ['📝', 'Descripción actualizada'],
             'project_set' => ['📁', 'Proyecto: <b>'.self::e((string) ($p['project_name'] ?? '—')).'</b>'],
             'project_unset' => ['📁', 'Quitada del proyecto'],
-            'cycle_set' => ['🔁', 'Ciclo: <b>'.self::e((string) ($p['cycle_name'] ?? '—')).'</b>'],
-            'cycle_unset' => ['🔁', 'Quitada del ciclo'],
+            'cycle_set' => ['🔁', 'Sprint: <b>'.self::e((string) ($p['cycle_name'] ?? '—')).'</b>'],
+            'cycle_unset' => ['🔁', 'Quitada del sprint'],
             'milestone_set' => ['🏁', 'Hito: <b>'.self::e((string) ($p['milestone_name'] ?? '—')).'</b>'],
             'milestone_unset' => ['🏁', 'Quitada del hito'],
             'due_date_changed' => ['📅', 'Fecha límite: '.self::transition($p['from'] ?? null, $p['to'] ?? null)],
