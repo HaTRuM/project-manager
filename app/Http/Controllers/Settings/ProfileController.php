@@ -55,6 +55,10 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
+        // Client contacts don't own their account: deleting it would erase
+        // their comments (cascade). The team revokes access instead.
+        abort_if($user->client_id !== null, 403, 'Pide al equipo que retire tu acceso.');
+
         Auth::logout();
 
         $user->delete();

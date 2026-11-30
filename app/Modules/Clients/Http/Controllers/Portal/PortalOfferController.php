@@ -7,6 +7,7 @@ namespace App\Modules\Clients\Http\Controllers\Portal;
 use App\Modules\Clients\Models\Offer;
 use App\Modules\Clients\Models\OfferPackage;
 use App\Modules\Clients\Support\PortalScope;
+use App\Modules\Clients\Support\StaffNotifier;
 use App\Modules\Clients\Support\Toast;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -109,7 +110,7 @@ final class PortalOfferController
         $o = $this->offer($number);
         abort_unless($o->isOpen(), 409, 'Esta oferta ya no admite cambios.');
 
-        return DB::transaction(function () use ($o, $package, $status, $request): OfferPackage {
+        $package = DB::transaction(function () use ($o, $package, $status, $request): OfferPackage {
             $p = OfferPackage::query()->where('offer_id', $o->id)->lockForUpdate()->find($package)
                 ?? throw new NotFoundHttpException;
             abort_unless($p->status === OfferPackage::PENDING, 409, 'Este paquete ya tiene una decisión.');
@@ -118,6 +119,9 @@ final class PortalOfferController
 
             return $p;
         });
+        app(StaffNotifier::class)->packageDecided($package, $o, PortalScope::client());
+
+        return $package;
     }
 
     /** @return Builder<Offer> */

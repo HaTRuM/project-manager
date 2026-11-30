@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Issues\Models\Comment;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -72,4 +73,16 @@ it('refuses OAuth consent and personal tokens to a client user', function () {
         ->assertForbidden();
     $this->actingAs($user)->post('/workspaces', ['name' => 'Mío'])
         ->assertForbidden();
+});
+
+it('does not let a client contact delete their account (it would erase their comments)', function () {
+    $f = makeClientFixture();
+    Comment::query()->create(['issue_id' => $f['loose']->id, 'user_id' => $f['contact']->id, 'body' => 'hola', 'visibility' => 'client']);
+    $f['contact']->forceFill(['password' => 'una-clave-larga-123'])->save();
+
+    $this->actingAs($f['contact'])
+        ->delete('/settings/profile', ['password' => 'una-clave-larga-123'])
+        ->assertForbidden();
+
+    expect($f['contact']->fresh())->not->toBeNull();
 });

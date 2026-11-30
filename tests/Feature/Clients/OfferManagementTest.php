@@ -8,6 +8,7 @@ use App\Modules\Clients\Models\OfferPackage;
 use App\Modules\Clients\Notifications\OfferSentNotification;
 use App\Modules\Cycles\Models\Cycle;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Support\SessionKey;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -161,7 +162,7 @@ describe('sending', function () {
         $this->f['contact']->forceFill(['disabled_at' => now()])->save();
 
         $this->post($this->base.'/send')
-            ->assertSessionHas(\Inertia\Support\SessionKey::FLASH_DATA, fn ($flash) => $flash['toast']['type'] === 'warning');
+            ->assertSessionHas(SessionKey::FLASH_DATA, fn ($flash) => $flash['toast']['type'] === 'warning');
 
         Notification::assertNothingSent();
     });

@@ -6,6 +6,7 @@ namespace App\Modules\Clients\Http\Controllers\Portal;
 
 use App\Modules\Clients\Support\PortalPresenter;
 use App\Modules\Clients\Support\PortalScope;
+use App\Modules\Clients\Support\StaffNotifier;
 use App\Modules\Clients\Support\Toast;
 use App\Modules\Issues\Models\Comment;
 use Illuminate\Http\RedirectResponse;
@@ -47,12 +48,13 @@ final class PortalTaskController
         $issue = PortalScope::issueByIdentifier($identifier);
         $data = $request->validate(['body' => ['required', 'string', 'max:10000']], [], ['body' => 'comentario']);
 
-        Comment::query()->create([
+        $comment = Comment::query()->create([
             'issue_id' => $issue->id,
             'user_id' => $request->user()->id,
             'body' => $data['body'],
             'visibility' => 'client',
         ]);
+        app(StaffNotifier::class)->clientCommented($comment, $issue, PortalScope::client());
 
         Toast::success('Comentario enviado.');
 

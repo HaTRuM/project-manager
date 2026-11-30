@@ -31,6 +31,10 @@ defineOptions({
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+// Client contacts (portal) don't use Telegram mentions, GitHub or deletion.
+const isClient = computed(
+    () => (user.value as { client_id?: number | null }).client_id != null,
+);
 const githubError = computed(
     () => (page.props.errors as Record<string, string> | undefined)?.github,
 );
@@ -82,7 +86,7 @@ const githubError = computed(
                 <InputError class="mt-2" :message="errors.email" />
             </div>
 
-            <div class="grid gap-2">
+            <div v-if="!isClient" class="grid gap-2">
                 <Label for="telegram_username">Usuario de Telegram</Label>
                 <Input
                     id="telegram_username"
@@ -128,7 +132,7 @@ const githubError = computed(
         </Form>
     </div>
 
-    <section class="mt-10 flex flex-col space-y-3">
+    <section v-if="!isClient" class="mt-10 flex flex-col space-y-3">
         <Heading
             variant="small"
             title="Cuentas conectadas"
@@ -214,5 +218,5 @@ const githubError = computed(
         </p>
     </section>
 
-    <DeleteUser />
+    <DeleteUser v-if="!isClient" />
 </template>

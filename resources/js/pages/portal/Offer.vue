@@ -34,6 +34,13 @@ const accepted = computed(() =>
 const acceptedNet = computed(() =>
     accepted.value.reduce((s, p) => s + p.price_cents, 0),
 );
+// VAT per package, then summed: the same convention as the team's view.
+const acceptedVat = computed(() =>
+    accepted.value.reduce(
+        (s, p) => s + vatCents(p.price_cents, props.offer.vat_rate),
+        0,
+    ),
+);
 
 function decide(p: Pkg, action: 'aceptar' | 'rechazar'): void {
     const verb = action === 'aceptar' ? 'aceptar' : 'rechazar';
@@ -189,10 +196,7 @@ function date(iso: string): string {
             formatEuros(acceptedNet)
         }}</span>
         <span class="text-muted-foreground tabular-nums"
-            >{{
-                formatEuros(acceptedNet + vatCents(acceptedNet, offer.vat_rate))
-            }}
-            con IVA</span
+            >{{ formatEuros(acceptedNet + acceptedVat) }} con IVA</span
         >
     </div>
 </template>
