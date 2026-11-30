@@ -84,7 +84,9 @@ final class TeamWriteController
                 // owner/repo format (single slash, no spaces, no leading slash)
                 'regex:/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/',
             ],
-        ]);
+            'sprint_length_weeks' => 'sometimes|integer|min:1|max:8',
+            'sprint_start_weekday' => 'sometimes|integer|min:1|max:7',
+        ], [], ['sprint_length_weeks' => 'duración del sprint', 'sprint_start_weekday' => 'día de inicio']);
 
         if (array_key_exists('github_repo_full_name', $data)
             && is_string($data['github_repo_full_name'])

@@ -14,6 +14,8 @@ Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
     Route::get('cycles/{number}', [CycleDetailController::class, 'show'])
         ->where('number', '\d+')
         ->name('cycles.show');
+    Route::post('cycles/{number}/close', [CycleWriteController::class, 'close'])
+        ->whereNumber('number')->name('cycles.close');
     Route::patch('cycles/{number}', [CycleWriteController::class, 'update'])
         ->where('number', '\d+')
         ->name('cycles.update');

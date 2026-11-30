@@ -62,7 +62,7 @@ final class IssueDetailController
                 'project:id,name,slug,color,icon,client_id',
                 'cycle:id,number,name,starts_at,ends_at',
                 'parent:id,team_id,number,title',
-                'children:id,team_id,number,title,workflow_state_id,priority,assignee_user_id',
+                'children:id,parent_issue_id,team_id,number,title,workflow_state_id,priority,assignee_user_id',
                 'children.workflowState:id,name,type,color',
                 'children.assignee:id,name',
                 'resources.media',
@@ -202,6 +202,7 @@ final class IssueDetailController
                     'color' => $l->color,
                 ])->all(),
                 'parent' => $issue->parent ? [
+                    'id' => $issue->parent->id,
                     'identifier' => $team->key.'-'.$issue->parent->number,
                     'title' => $issue->parent->title,
                 ] : null,
@@ -268,6 +269,19 @@ final class IssueDetailController
                 'position' => $s->position,
             ])->all(),
             'priorities' => $this->priorityOptions(),
+            // Candidate épicas: open issues of the same team, excluding this
+            // one and its direct children (deeper cycles are rejected on save).
+            'parent_candidates' => Issue::query()
+                ->where('team_id', $team->id)
+                ->where('id', '!=', $issue->id)
+                ->whereNotIn('id', $issue->children->pluck('id'))
+                ->whereNull('archived_at')
+                ->whereHas('workflowState', fn ($q) => $q->whereNotIn('type', ['completed', 'canceled']))
+                ->orderByDesc('number')
+                ->limit(300)
+                ->get(['id', 'number', 'title'])
+                ->map(fn (Issue $c): array => ['id' => $c->id, 'identifier' => $team->key.'-'.$c->number, 'title' => $c->title])
+                ->all(),
             'cycles' => $cycles->map(fn (Cycle $c): array => [
                 'id' => $c->id,
                 'number' => $c->number,

@@ -25,11 +25,15 @@ class Team extends Model
         'issue_counter',
         'private',
         'github_repo_full_name',
+        'sprint_length_weeks',
+        'sprint_start_weekday',
     ];
 
     protected $casts = [
         'private' => 'boolean',
         'issue_counter' => 'integer',
+        'sprint_length_weeks' => 'integer',
+        'sprint_start_weekday' => 'integer',
     ];
 
     public function members(): HasMany

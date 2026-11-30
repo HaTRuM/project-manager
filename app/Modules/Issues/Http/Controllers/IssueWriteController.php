@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -115,7 +116,12 @@ final class IssueWriteController
             'due_date' => 'sometimes|nullable|date',
             'labels' => 'sometimes|array',
             'labels.*' => ['integer', $scoped['label']],
-        ]);
+            'parent_issue_id' => ['sometimes', 'nullable', 'integer'],
+        ], [], ['parent_issue_id' => 'épica']);
+
+        if (array_key_exists('parent_issue_id', $data) && $data['parent_issue_id'] !== null) {
+            $this->ensureValidParent($issue, (int) $data['parent_issue_id']);
+        }
 
         $labels = $data['labels'] ?? null;
         unset($data['labels']);
@@ -254,5 +260,38 @@ final class IssueWriteController
         }
 
         return $w;
+    }
+
+    /**
+     * An épica (parent) must be another live issue of the same workspace,
+     * and never one of the issue's own descendants.
+     */
+    private function ensureValidParent(Issue $issue, int $parentId): void
+    {
+        $fail = fn (string $msg) => throw ValidationException::withMessages(['parent_issue_id' => $msg]);
+
+        if ($parentId === (int) $issue->id) {
+            $fail('Una tarea no puede ser su propia épica.');
+        }
+
+        $parent = Issue::query()->withoutGlobalScopes()
+            ->where('workspace_id', $issue->workspace_id)
+            ->whereNull('deleted_at')
+            ->find($parentId);
+        if ($parent === null) {
+            $fail('Esa épica no existe en este espacio de trabajo.');
+        }
+
+        // Walk up from the new parent: reaching this issue means a cycle.
+        $seen = [];
+        $cursor = $parent;
+        while ($cursor !== null && ! isset($seen[$cursor->id])) {
+            if ((int) $cursor->id === (int) $issue->id) {
+                $fail('Esa tarea ya cuelga de esta; no puede ser su épica.');
+            }
+            $seen[$cursor->id] = true;
+            $cursor = $cursor->parent_issue_id === null ? null
+                : Issue::query()->withoutGlobalScopes()->find($cursor->parent_issue_id);
+        }
     }
 }

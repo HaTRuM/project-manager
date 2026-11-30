@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Projects\Http\Controllers\ProductBacklogController;
 use App\Modules\Projects\Http\Controllers\ProjectDetailController;
 use App\Modules\Projects\Http\Controllers\ProjectListController;
 use App\Modules\Projects\Http\Controllers\ProjectMilestoneDetailController;
@@ -15,6 +16,8 @@ Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
     Route::get('projects', [ProjectListController::class, 'index'])->name('projects.index');
     Route::post('projects', [ProjectWriteController::class, 'store'])->name('projects.store');
     Route::get('projects/{slug}/preview', [ProjectPreviewController::class, 'show'])->name('projects.preview');
+    Route::get('projects/{slug}/backlog', [ProductBacklogController::class, 'show'])->name('projects.backlog');
+    Route::put('projects/{slug}/backlog/order', [ProductBacklogController::class, 'reorder'])->name('projects.backlog.order');
     Route::get('projects/{slug}', [ProjectDetailController::class, 'show'])->name('projects.show');
     Route::patch('projects/{slug}', [ProjectWriteController::class, 'update'])->name('projects.update');
     Route::delete('projects/{slug}', [ProjectWriteController::class, 'destroy'])->name('projects.destroy');

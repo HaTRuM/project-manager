@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Cycles\Http\Controllers;
 
 use App\Modules\Cycles\Models\Cycle;
+use App\Modules\Cycles\Support\SprintPlanner;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Workspaces\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -29,10 +31,22 @@ final class CycleWriteController
         $data = $request->validate([
             'name' => 'nullable|string|max:255',
             'number' => 'nullable|integer|min:1',
-            'starts_at' => 'required|date',
-            'ends_at' => 'required|date|after_or_equal:starts_at',
+            // Without dates, the team's sprint cadence decides them.
+            'starts_at' => 'nullable|required_with:ends_at|date',
+            'ends_at' => 'nullable|required_with:starts_at|date|after_or_equal:starts_at',
             'description' => 'nullable|string',
         ]);
+
+        if (empty($data['starts_at']) && empty($data['number']) && empty($data['name'])) {
+            $cycle = app(SprintPlanner::class)->createNext($team);
+
+            return redirect()->route('cycles.show', ['number' => $cycle->number, 'team' => $team->key]);
+        }
+        if (empty($data['starts_at'])) {
+            $dates = app(SprintPlanner::class)->nextDates($team);
+            $data['starts_at'] = $dates['starts_at'];
+            $data['ends_at'] = $dates['ends_at'];
+        }
 
         $cycle = DB::transaction(function () use ($team, $data): Cycle {
             $number = $data['number'] ?? null;
@@ -45,7 +59,7 @@ final class CycleWriteController
 
             $name = $data['name'] ?? null;
             if ($name === null || $name === '') {
-                $name = 'Cycle '.$number;
+                $name = 'Sprint '.$number;
             }
 
             return Cycle::create([
@@ -86,6 +100,31 @@ final class CycleWriteController
         ]);
 
         $cycle->fill($data)->save();
+
+        return back();
+    }
+
+    public function close(Request $request, int $number): RedirectResponse
+    {
+        $workspace = $this->workspace();
+        $team = $this->teamFromRequest($request, $workspace);
+        $data = $request->validate(['carry_to' => 'required|in:next,backlog'], [], ['carry_to' => 'destino']);
+
+        $cycle = Cycle::query()->where('team_id', $team->id)->where('number', $number)->firstOrFail();
+        abort_if($cycle->completed_at !== null, 409, 'Este sprint ya está cerrado.');
+
+        $result = app(SprintPlanner::class)->close($cycle, $data['carry_to']);
+
+        $msg = "{$cycle->name} cerrado.";
+        $m = $result['moved'];
+        $b = $result['to_backlog'];
+        if ($m > 0) {
+            $msg .= ' '.($m === 1 ? '1 tarea pasa' : "{$m} tareas pasan")." a {$result['next']?->name}.";
+        }
+        if ($b > 0) {
+            $msg .= ' '.($b === 1 ? '1 tarea vuelve' : "{$b} tareas vuelven").' al backlog.';
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => $msg]);
 
         return back();
     }

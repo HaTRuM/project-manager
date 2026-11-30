@@ -41,6 +41,8 @@ final class TeamSettingsController
                 'description' => $team->description,
                 'private' => (bool) $team->private,
                 'github_repo_full_name' => $team->github_repo_full_name,
+                'sprint_length_weeks' => (int) $team->sprint_length_weeks,
+                'sprint_start_weekday' => (int) $team->sprint_start_weekday,
             ],
         ]);
     }
