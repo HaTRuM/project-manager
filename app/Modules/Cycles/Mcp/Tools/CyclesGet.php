@@ -20,7 +20,7 @@ use Laravel\Mcp\Server\Tool;
     .'in one call: progress totals (total/started/completed), a per-assignee breakdown, '
     .'and `issues` — the issues committed to the cycle as '
     .'{identifier, title, state, estimate, assignee}. '
-    .'Cycles are addressed as (team_key, number); list them with `cycles-list`. '
+    .'Cycles are addressed as (team_key, number); omit number for the CURRENT sprint ("how is the sprint going"), and team_key too when the workspace has one team. List them with `cycles-list`. '
     .'Move issues in or out with `issues-update` and its `cycle_number` parameter.'
 )]
 class CyclesGet extends Tool
@@ -35,24 +35,46 @@ class CyclesGet extends Tool
         }
 
         $data = Validator::make($request->all(), [
-            'team_key' => 'required|string|max:16',
-            'number' => 'required|integer|min:1',
+            'team_key' => 'nullable|string|max:16',
+            'number' => 'nullable|integer|min:1',
         ])->validate();
+
+        $teamKey = trim((string) ($data['team_key'] ?? ''));
+        if ($teamKey === '') {
+            $teams = Team::query()->where('workspace_id', $workspace->id)->orderBy('key')->get(['id', 'key']);
+            if ($teams->count() !== 1) {
+                return Response::error('Pass team_key — this workspace has several teams: '.$teams->pluck('key')->implode(', ').'.');
+            }
+            $teamKey = (string) $teams->first()->key;
+        }
 
         $team = Team::query()
             ->where('workspace_id', $workspace->id)
-            ->where('key', strtoupper($data['team_key']))
+            ->where('key', strtoupper($teamKey))
             ->first();
         if ($team === null) {
-            return Response::error("Team '{$data['team_key']}' not found.");
+            return Response::error("Team '{$teamKey}' not found.");
         }
 
-        $cycle = Cycle::query()
-            ->where('team_id', $team->id)
-            ->where('number', (int) $data['number'])
-            ->first();
-        if ($cycle === null) {
-            return Response::error("Cycle {$data['number']} not found in {$team->key}.");
+        if (isset($data['number'])) {
+            $cycle = Cycle::query()
+                ->where('team_id', $team->id)
+                ->where('number', (int) $data['number'])
+                ->first();
+            if ($cycle === null) {
+                return Response::error("Cycle {$data['number']} not found in {$team->key}.");
+            }
+        } else {
+            $cycle = Cycle::query()
+                ->where('team_id', $team->id)
+                ->whereNull('completed_at')
+                ->where('starts_at', '<=', now())
+                ->where('ends_at', '>=', now())
+                ->orderByDesc('starts_at')
+                ->first();
+            if ($cycle === null) {
+                return Response::error("{$team->key} no tiene ningún sprint en curso. Usa cycles-list para ver los demás.");
+            }
         }
 
         $issues = Issue::query()
@@ -116,8 +138,8 @@ class CyclesGet extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'team_key' => $schema->string()->required(),
-            'number' => $schema->integer()->required()->description('Cycle (sprint) number within the team.'),
+            'team_key' => $schema->string()->description('Team key (e.g. "ENG"). Optional when the workspace has a single team.'),
+            'number' => $schema->integer()->description('Cycle (sprint) number within the team. Omit for the current sprint.'),
             'workspace_slug' => $schema->string()->description(
                 'Workspace slug. Omit only when the user belongs to a single workspace — when omitted '
                 .'the FIRST membership by id is used, which may not be the one the user means. '

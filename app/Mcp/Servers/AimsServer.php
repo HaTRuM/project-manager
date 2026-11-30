@@ -24,21 +24,20 @@ use Laravel\Mcp\Server\Tool;
 #[Version('1.0.0')]
 #[Instructions(
     "Operate an AIMS issue tracker from natural language.\n\n".
-    'ORIENT BEFORE ANY WRITE: call `current` first. When it lists more than one workspace, pass '.
-    '`workspace_slug` on every call — omitting it uses the first membership by id, often the wrong '.
-    "board.\n\n".
-    'Tools are kebab-case, never dotted: current, workspaces-list, workspaces-create (makes a NEW '.
-    'board), issues-list, issues-create, issues-update, issues-get, issues-link, projects-list, '.
-    'projects-create, cycles-create, inbox-list, labels-ensure, search, graphs-schema, graphs-attach, '.
-    "graphs-map, graphs-impact.\n\n".
-    'Identifiers are TEAMKEY-N (LAM-275). Project slugs come from `projects-list`; cycles are '.
-    "(team_key, number); 'me' is the caller.\n\n".
-    'Clients drawing an interface use board-overview, board-issues, board-issue. Pick up an issue '.
-    "with issues-start (branch + brief).\n\n".
+    'ORIENT BEFORE ANY WRITE: call `current`. With several workspaces pass `workspace_slug` on '.
+    "every call, or the first membership is used.\n\n".
+    'Kebab-case tools: current, workspaces-list, workspaces-create (a NEW board), issues-list, '.
+    'issues-create, issues-update, issues-get, issues-link, projects-list, cycles-create, inbox-list, '.
+    "labels-ensure, search, graphs-schema, graphs-attach, graphs-map, graphs-impact.\n\n".
+    'Issues are TEAMKEY-N (LAM-275), or pass `query` with title words. Cycles are (team_key, '.
+    "number); 'me' is the caller.\n\n".
+    'Voice: briefing first; clients-list, offers-list, offers-get, plan-get; read `summary` aloud. '.
+    "issues-delete needs confirm.\n\n".
+    'Interfaces use board-overview, board-issues, board-issue; pick up work with issues-start.'."\n\n".
     'DOCUMENT EVERY PROJECT, MILESTONE AND ISSUE THE SAME WAY: HTML plan with Mermaid and Chart.js, '.
-    'labels, acceptance criteria and a code graph (stage planned before coding, implemented when '.
-    'done). Follow aims://guides/documentation; aims://guides/planning covers Scrum, '.
-    'aims://guides/diagrams plan markup, aims://guides/graphs and `graphs-schema` the graph model.'
+    'labels, acceptance criteria, code graph (planned before coding, implemented after). See '.
+    'aims://guides/documentation, aims://guides/planning, aims://guides/diagrams, aims://guides/graphs, '.
+    '`graphs-schema`.'
 )]
 class AimsServer extends Server
 {

@@ -5,9 +5,26 @@ declare(strict_types=1);
 namespace App\Modules\Clients;
 
 use App\Core\Contracts\ModuleManifest;
+use App\Core\Contracts\ProvidesMcpTools;
+use App\Modules\Clients\Mcp\Tools\Briefing;
+use App\Modules\Clients\Mcp\Tools\ClientsList;
+use App\Modules\Clients\Mcp\Tools\OffersGet;
+use App\Modules\Clients\Mcp\Tools\OffersList;
+use App\Modules\Clients\Mcp\Tools\PlanGet;
 
-final class ClientsModuleManifest implements ModuleManifest
+final class ClientsModuleManifest implements ModuleManifest, ProvidesMcpTools
 {
+    public function mcpTools(): array
+    {
+        return [
+            Briefing::class,
+            ClientsList::class,
+            OffersList::class,
+            OffersGet::class,
+            PlanGet::class,
+        ];
+    }
+
     public function slug(): string
     {
         return 'clients';

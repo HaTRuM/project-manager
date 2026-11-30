@@ -53,7 +53,8 @@ class IssuesUpdate extends Tool
         $user = auth()->user();
 
         $data = Validator::make($request->all(), [
-            'identifier' => 'required|string|regex:/^[A-Za-z]+-\d+$/',
+            'identifier' => 'nullable|string|max:255|required_without:query',
+            'query' => 'nullable|string|max:255',
             'title' => 'sometimes|required|string|max:500',
             'description' => 'sometimes|nullable|string',
             'state' => 'sometimes|nullable|string|max:64',
@@ -89,22 +90,11 @@ class IssuesUpdate extends Tool
             );
         }
 
-        [$key, $number] = explode('-', strtoupper($data['identifier']));
-        $team = Team::query()
-            ->where('workspace_id', $workspace->id)
-            ->where('key', $key)
-            ->first();
-        if ($team === null) {
-            return Response::error("Team '{$key}' not found.");
-        }
-
-        $issue = Issue::query()
-            ->where('team_id', $team->id)
-            ->where('number', (int) $number)
-            ->first();
+        [$issue, $refError] = $this->resolveIssueRef($workspace, $data['identifier'] ?? null, $data['query'] ?? null);
         if ($issue === null) {
-            return Response::error("Issue {$data['identifier']} not found.");
+            return Response::error((string) $refError);
         }
+        $team = Team::query()->findOrFail($issue->team_id);
 
         $changes = [];
         if (array_key_exists('title', $data)) {
@@ -263,7 +253,8 @@ class IssuesUpdate extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'identifier' => $schema->string()->required()->description('Issue id (e.g. "LAM-275").'),
+            'identifier' => $schema->string()->description('Issue id (e.g. "LAM-275"). Omit it and pass `query` when you only know words of the title.'),
+            'query' => $schema->string()->description('Words from the issue title (accents and case ignored); several matches return a list to choose from.'),
             'title' => $schema->string(),
             'description' => $schema->string(),
             'state' => $schema->string()->description('State name to transition to.'),

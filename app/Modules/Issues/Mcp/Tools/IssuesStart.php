@@ -45,10 +45,11 @@ class IssuesStart extends Tool
         }
 
         $data = Validator::make($request->all(), [
-            'identifier' => 'required|string|regex:/^[A-Za-z]+-\d+$/',
+            'identifier' => 'nullable|string|max:255|required_without:query',
+            'query' => 'nullable|string|max:255',
         ])->validate();
 
-        [$found, $error] = $this->findIssueByIdentifier($workspace, $data['identifier']);
+        [$found, $error] = $this->resolveIssueRef($workspace, $data['identifier'] ?? null, $data['query'] ?? null, preferOpen: true);
         if ($found === null) {
             return Response::error((string) $error);
         }
@@ -139,7 +140,8 @@ class IssuesStart extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'identifier' => $schema->string()->required()->description('Issue id (e.g. "LAM-275").'),
+            'identifier' => $schema->string()->description('Issue id (e.g. "LAM-275"). Omit it and pass `query` when you only know words of the title.'),
+            'query' => $schema->string()->description('Words from the issue title (accents and case ignored); several matches return a list to choose from.'),
             'workspace_slug' => $schema->string()->description('Optional workspace override.'),
         ];
     }
