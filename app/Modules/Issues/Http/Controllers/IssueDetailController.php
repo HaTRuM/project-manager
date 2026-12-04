@@ -159,6 +159,7 @@ final class IssueDetailController
                 'number' => $issue->number,
                 'title' => $issue->title,
                 'description' => $issue->description,
+                'client_summary' => $issue->client_summary,
                 'git_branch_name' => $issue->git_branch_name,
                 'priority' => (int) ($issue->priority?->value ?? 0),
                 'priority_label' => ($issue->priority ?? IssuePriority::None)->label(),

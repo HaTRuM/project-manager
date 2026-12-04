@@ -100,6 +100,22 @@ describe('portal task detail', function () {
             );
     });
 
+    it('shows the client summary, never the internal description', function () {
+        $this->f['child']->update(['description' => 'Nota interna: el agente usará Redis', 'client_summary' => 'Ya puedes pedir cita desde la web.']);
+
+        $this->actingAs($this->f['contact'])
+            ->get('/portal/tareas/'.$this->f['child']->identifier())
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('task.description', 'Ya puedes pedir cita desde la web.'))
+            ->assertDontSee('Redis');
+
+        $this->f['child']->update(['client_summary' => null]);
+        $this->actingAs($this->f['contact'])
+            ->get('/portal/tareas/'.$this->f['child']->identifier())
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('task.description', null))
+            ->assertDontSee('Redis');
+    });
+
     it('does not leak an épica that belongs to another project', function () {
         $this->f['loose']->update(['parent_issue_id' => $this->f['internal']->id]);
 

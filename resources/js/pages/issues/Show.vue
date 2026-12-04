@@ -106,6 +106,7 @@ type Issue = {
     number: number;
     title: string;
     description: string | null;
+    client_summary?: string | null;
     git_branch_name: string | null;
     priority: number;
     priority_label: string;
@@ -684,6 +685,29 @@ function fmtBytes(bytes: number | null): string {
                             :description="issue.description"
                         />
                     </div>
+
+                    <!-- What the client sees in the portal (the description stays internal) -->
+                    <section
+                        v-if="issue.project?.has_client"
+                        class="mt-8 rounded-lg border border-dashed border-border px-4 py-3"
+                        data-test="client-summary"
+                    >
+                        <div
+                            class="mb-1 text-[12px] font-medium tracking-wide text-muted-foreground uppercase"
+                        >
+                            Para el cliente
+                        </div>
+                        <p class="mb-2 text-[12px] text-muted-foreground">
+                            Es lo único que el cliente ve de esta tarea en su
+                            portal, además del título y el estado.
+                        </p>
+                        <InlineDescriptionEditor
+                            :identifier="issue.identifier"
+                            :description="issue.client_summary ?? null"
+                            field="client_summary"
+                            placeholder="Explica al cliente qué es y en qué punto está…"
+                        />
+                    </section>
 
                     <!-- Plan (uploaded by Claude via MCP) -->
                     <section class="mt-10">

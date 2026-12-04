@@ -38,6 +38,7 @@ class Issue extends Model
         'number',
         'title',
         'description',
+        'client_summary',
         'git_branch_name',
         'workflow_state_id',
         'priority',

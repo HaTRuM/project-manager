@@ -102,6 +102,7 @@ class IssuesGet extends Tool
             'title' => $issue->title,
             'description' => $description,
             'description_truncated' => $truncated,
+            'client_summary' => $issue->client_summary,
             'state' => $issue->workflowState?->name,
             'state_type' => $issue->workflowState?->type,
             'priority' => $issue->priority?->label(),
