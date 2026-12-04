@@ -8,11 +8,21 @@ use App\Core\Contracts\ModuleManifest;
 use App\Core\Contracts\ProvidesMcpTools;
 use App\Modules\Clients\Mcp\Tools\Briefing;
 use App\Modules\Clients\Mcp\Tools\ClientsCreate;
+use App\Modules\Clients\Mcp\Tools\ClientsInvite;
 use App\Modules\Clients\Mcp\Tools\ClientsList;
+use App\Modules\Clients\Mcp\Tools\ClientsRevokeContact;
 use App\Modules\Clients\Mcp\Tools\ClientsUpdate;
+use App\Modules\Clients\Mcp\Tools\OffersCreate;
 use App\Modules\Clients\Mcp\Tools\OffersGet;
 use App\Modules\Clients\Mcp\Tools\OffersList;
+use App\Modules\Clients\Mcp\Tools\OffersPackagesAdd;
+use App\Modules\Clients\Mcp\Tools\OffersPackagesAddSprint;
+use App\Modules\Clients\Mcp\Tools\OffersPackagesRemove;
+use App\Modules\Clients\Mcp\Tools\OffersPackagesUpdate;
+use App\Modules\Clients\Mcp\Tools\OffersSend;
+use App\Modules\Clients\Mcp\Tools\OffersUpdate;
 use App\Modules\Clients\Mcp\Tools\PlanGet;
+use App\Modules\Clients\Mcp\Tools\PlanReorder;
 
 final class ClientsModuleManifest implements ModuleManifest, ProvidesMcpTools
 {
@@ -23,9 +33,19 @@ final class ClientsModuleManifest implements ModuleManifest, ProvidesMcpTools
             ClientsList::class,
             ClientsCreate::class,
             ClientsUpdate::class,
+            ClientsInvite::class,
+            ClientsRevokeContact::class,
             OffersList::class,
             OffersGet::class,
+            OffersCreate::class,
+            OffersUpdate::class,
+            OffersPackagesAdd::class,
+            OffersPackagesUpdate::class,
+            OffersPackagesRemove::class,
+            OffersPackagesAddSprint::class,
+            OffersSend::class,
             PlanGet::class,
+            PlanReorder::class,
         ];
     }
 
