@@ -18,8 +18,9 @@ use Laravel\Mcp\Server\Tool;
     .'`order` lists issue identifiers (e.g. ["EQ-4", "EQ-2"]); they move to the top of the backlog in that '
     .'order (or to the bottom with at="bottom") and every other open issue keeps its relative order. '
     .'"Put EQ-4 first" is order=["EQ-4"]; a full list sets the whole order. Every identifier must be an '
-    .'open issue of that project, otherwise nothing changes and the error says which one. Returns the new '
-    .'backlog order.'
+    .'open issue of that project, otherwise nothing changes and the error says which one. The web groups '
+    .'épicas (issues with children) apart from loose tasks, so "first" means first within its group there. '
+    .'Returns the new backlog order.'
 )]
 class BacklogReorder extends Tool
 {

@@ -21,7 +21,8 @@ use Laravel\Mcp\Server\Tool;
     .'`url` (files cannot be uploaded over MCP; the web does that). action="remove" needs `resource`: its '
     .'name or id (several matches are an error that lists them). Removing is permanent (an uploaded file is '
     .'erased too), so a remove without `confirm: true` removes NOTHING and says what would go — read it '
-    .'back to the user and repeat with confirm: true. Returns the project resources after the change.'
+    .'back to the user and repeat with the resource id and confirm: true. A resource found only by loose '
+    .'words is never removed in that same call. Returns the project resources after the change.'
 )]
 class ProjectsResources extends Tool
 {
@@ -108,8 +109,10 @@ class ProjectsResources extends Tool
         if ($matches->isEmpty()) {
             $matches = $resources->filter(fn (ProjectResource $r): bool => $this->normalizeRef($r->name) === $this->normalizeRef($reference));
         }
+        $loose = false;
         if ($matches->isEmpty()) {
-            $matches = $resources->filter(fn (ProjectResource $r): bool => $this->matchesAllWords($r->name.' '.$r->url, $reference));
+            $matches = $resources->filter(fn (ProjectResource $r): bool => $this->matchesAllWords($r->name, $reference));
+            $loose = true;
         }
 
         $describe = fn (ProjectResource $r): string => "«{$r->name}» (id {$r->id}, ".($r->type === 'file' ? 'archivo' : 'enlace').')';
@@ -123,7 +126,7 @@ class ProjectsResources extends Tool
             return Response::error("Ningún recurso de «{$project->name}» coincide con «{$reference}». Recursos: ".($all !== '' ? $all : 'ninguno').'.');
         }
 
-        if (! $this->confirmed($request->get('confirm'))) {
+        if ($loose || ! $this->confirmed($request->get('confirm'))) {
             return Response::error(
                 "No se ha quitado nada. Se eliminaría para siempre el recurso {$describe($resource)} de «{$project->name}». "
                 ."Confírmalo con el usuario y repite con resource: \"{$resource->id}\" y confirm: true."

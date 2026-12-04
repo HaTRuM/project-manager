@@ -197,6 +197,15 @@ it('adds a link and removes it only with confirm', function () {
     expect(ProjectResource::query()->find($r->id))->toBeNull();
 });
 
+it('never removes a resource found by loose words, even confirmed', function () {
+    $r = ProjectResource::query()->create(['project_id' => $this->project->id, 'type' => 'link', 'name' => 'Diseño en Figma', 'url' => 'https://figma.com/x']);
+
+    ($this->call)(ProjectsResources::class, ['project' => 'web-de-reservas', 'action' => 'remove', 'resource' => 'figma', 'confirm' => true])
+        ->assertHasErrors(['No se ha quitado nada', "resource: \"{$r->id}\""]);
+
+    expect(ProjectResource::query()->find($r->id))->not->toBeNull();
+});
+
 it('refuses non-http links', function () {
     ($this->call)(ProjectsResources::class, ['project' => 'web-de-reservas', 'action' => 'add', 'name' => 'X', 'url' => 'javascript:alert(1)'])
         ->assertHasErrors(['http']);
