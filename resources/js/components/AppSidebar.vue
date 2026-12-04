@@ -387,6 +387,9 @@ function switchTo(slug: string) {
 function logout() {
     router.post('/logout');
 }
+
+const appVersion = import.meta.env.VITE_APP_VERSION || 'dev';
+const appVersionDate = import.meta.env.VITE_APP_VERSION_DATE || '';
 </script>
 
 <template>
@@ -1006,7 +1009,7 @@ function logout() {
                             <DropdownMenuItem as-child>
                                 <Link :href="'/settings/developer'">
                                     <Terminal class="size-3.5" />
-                                    <span>Conectar Claude (MCP)</span>
+                                    <span>Conectar asistentes (MCP)</span>
                                 </Link>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
@@ -1021,6 +1024,14 @@ function logout() {
                     </DropdownMenu>
                 </SidebarMenuItem>
             </SidebarMenu>
+            <div
+                class="px-2 pb-0.5 font-mono text-[10.5px] text-muted-foreground/70 group-data-[collapsible=icon]:hidden"
+                :title="`Versión ${appVersion}${appVersionDate ? ' · ' + appVersionDate : ''}`"
+                data-test="app-version"
+            >
+                AIMS {{ appVersion
+                }}<span v-if="appVersionDate"> · {{ appVersionDate }}</span>
+            </div>
         </SidebarFooter>
 
         <!-- Search dialog -->
