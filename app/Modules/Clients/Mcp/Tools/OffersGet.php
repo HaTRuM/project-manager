@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Clients\Mcp\Tools;
 
 use App\Core\Mcp\ResolvesWorkspace;
-use App\Modules\Clients\Models\Offer;
 use App\Modules\Clients\Models\OfferPackage;
 use App\Modules\Clients\Support\DevelopmentPlan;
 use App\Modules\Issues\Models\Issue;
-use App\Modules\Workspaces\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Request;
@@ -113,39 +111,6 @@ class OffersGet extends Tool
                 'url' => '/offers/'.$offer->id,
             ],
         ]);
-    }
-
-    /** @return array{0: ?Offer, 1: ?string} */
-    private function resolveOffer(Workspace $workspace, string $reference): array
-    {
-        $reference = trim($reference);
-        $offers = Offer::query()->withoutGlobalScopes()
-            ->where('workspace_id', $workspace->id)
-            ->with(['client' => fn ($q) => $q->withoutGlobalScopes()])
-            ->orderByDesc('number')
-            ->get();
-
-        $exact = $offers->first(fn (Offer $o): bool => $o->number === $reference
-            || (ctype_digit($reference) && $o->id === (int) $reference));
-        if ($exact !== null) {
-            return [$exact, null];
-        }
-
-        // "presupuesto 1 de 2026", "001": the number's digits in any order of speech.
-        $digits = preg_replace('/\D+/', '', $reference) ?? '';
-        $matches = $offers->filter(fn (Offer $o): bool => $this->matchesWords($o->title.' '.$o->number, $reference)
-            || ($digits !== '' && strlen($digits) >= 3 && str_ends_with(str_replace('-', '', $o->number), $digits)));
-
-        if ($matches->count() === 1) {
-            return [$matches->first(), null];
-        }
-        if ($matches->isEmpty()) {
-            return [null, "Ningún presupuesto coincide con «{$reference}». Usa offers-list para ver los números."];
-        }
-
-        $list = $matches->take(5)->map(fn (Offer $o): string => "{$o->number} «{$o->title}» ({$o->client?->displayName()})")->implode(', ');
-
-        return [null, "Varios presupuestos coinciden con «{$reference}»: {$list}. ¿Cuál? Repite con su número."];
     }
 
     public function schema(JsonSchema $schema): array

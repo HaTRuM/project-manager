@@ -6,25 +6,21 @@ namespace App\Modules\Clients\Http\Controllers;
 
 use App\Modules\Clients\Models\Offer;
 use App\Modules\Clients\Models\OfferPackage;
-use App\Modules\Clients\Support\Money;
+use App\Modules\Clients\Support\OfferEditor;
 use App\Modules\Clients\Support\PackageRules;
 use App\Modules\Clients\Support\StaffAccess;
 use App\Modules\Clients\Support\Toast;
 use App\Modules\Cycles\Models\Cycle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 final class OfferPackageController
 {
+    public function __construct(private readonly OfferEditor $editor) {}
+
     public function store(Request $request, int $offer): RedirectResponse
     {
-        $o = $this->draft($offer);
-
-        $o->packages()->create($this->validated($request) + [
-            'position' => (int) $o->packages()->max('position') + 1,
-        ]);
+        $this->editor->addPackage($this->draft($offer), $this->validated($request));
 
         return back();
     }
@@ -52,8 +48,7 @@ final class OfferPackageController
             'issue_ids.*' => ['integer'],
         ])['issue_ids']);
 
-        PackageRules::ensureIssuesAvailable($p, $ids);
-        $p->issues()->sync($ids);
+        $this->editor->setIssues($p, $ids);
 
         return back();
     }
@@ -67,21 +62,9 @@ final class OfferPackageController
 
         $cycle = Cycle::query()->whereHas('team', fn ($q) => $q->withoutGlobalScopes()->where('workspace_id', $o->workspace_id))->findOrFail($cycleId);
 
-        $ids = DB::table('issues')
-            ->join('projects', 'projects.id', '=', 'issues.project_id')
-            ->where('issues.cycle_id', $cycle->id)
-            ->where('projects.client_id', $o->client_id)
-            ->whereNull('issues.deleted_at')
-            ->whereNotIn('issues.id', DB::table('offer_package_issue')
-                ->join('offer_packages', 'offer_packages.id', '=', 'offer_package_issue.offer_package_id')
-                ->where('offer_packages.status', '!=', OfferPackage::REJECTED)
-                ->where('offer_packages.id', '!=', $p->id)
-                ->select('offer_package_issue.issue_id'))
-            ->pluck('issues.id')->map(fn ($v) => (int) $v)->all();
+        $added = $this->editor->addSprintIssues($p, $cycle);
 
-        $p->issues()->syncWithoutDetaching($ids);
-
-        Toast::success(count($ids).' tareas añadidas desde '.$cycle->name.'.');
+        Toast::success($added.' tareas añadidas desde '.$cycle->name.'.');
 
         return back();
     }
@@ -94,8 +77,7 @@ final class OfferPackageController
             'package_ids.*' => ['integer'],
         ])['package_ids']);
 
-        PackageRules::ensureValidDependencies($p, $ids);
-        $p->dependencies()->sync($ids);
+        $this->editor->setDependencies($p, $ids);
 
         return back();
     }
@@ -118,23 +100,8 @@ final class OfferPackageController
     /** @return array<string, mixed> */
     private function validated(Request $request): array
     {
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:20000'],
-            'price' => ['required'],
-            'lead_time_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
-        ], [], ['title' => 'título', 'price' => 'precio', 'lead_time_days' => 'plazo']);
-
-        $cents = Money::parseEuros($data['price']);
-        if ($cents === null) {
-            throw ValidationException::withMessages(['price' => 'Escribe el precio en euros, por ejemplo 1.250,00.']);
-        }
-
-        return [
-            'title' => $data['title'],
-            'description' => $data['description'] ?? null,
-            'price_cents' => $cents,
-            'lead_time_days' => $data['lead_time_days'] ?? null,
-        ];
+        return OfferEditor::packageAttributes(
+            $request->validate(OfferEditor::packageRules(), [], OfferEditor::attributeNames()),
+        );
     }
 }

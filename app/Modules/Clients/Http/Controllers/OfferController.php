@@ -7,7 +7,7 @@ namespace App\Modules\Clients\Http\Controllers;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Models\Offer;
 use App\Modules\Clients\Models\OfferPackage;
-use App\Modules\Clients\Support\OfferNumberer;
+use App\Modules\Clients\Support\OfferEditor;
 use App\Modules\Clients\Support\OfferSender;
 use App\Modules\Clients\Support\PackageRules;
 use App\Modules\Clients\Support\StaffAccess;
@@ -19,7 +19,6 @@ use App\Modules\Workspaces\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -57,26 +56,16 @@ final class OfferController
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, OfferEditor $editor): RedirectResponse
     {
         $ws = StaffAccess::workspace();
         StaffAccess::ensureCanManage($ws);
 
-        $data = $request->validate([
-            'client_id' => ['required', 'integer', Rule::exists('clients', 'id')->where('workspace_id', $ws->id)],
-            'project_id' => ['nullable', 'integer', Rule::exists('projects', 'id')->where('workspace_id', $ws->id)->where('client_id', $request->integer('client_id'))],
-            'title' => ['required', 'string', 'max:200'],
-            'intro' => ['nullable', 'string', 'max:20000'],
-            'vat_rate' => ['nullable', 'integer', 'min:0', 'max:100'],
-            'valid_until' => ['nullable', 'date'],
-        ], [], ['client_id' => 'cliente', 'project_id' => 'proyecto', 'title' => 'título']);
+        $data = $request->validate(
+            OfferEditor::createRules($ws, $request->integer('client_id')), [], OfferEditor::attributeNames(),
+        );
 
-        $offer = DB::transaction(fn () => Offer::query()->create([
-            'workspace_id' => $ws->id,
-            'number' => OfferNumberer::next($ws),
-            'vat_rate' => $data['vat_rate'] ?? 21,
-            'created_by_user_id' => auth()->id(),
-        ] + collect($data)->except('vat_rate')->all()));
+        $offer = $editor->create($ws, $data, auth()->id());
 
         return redirect('/offers/'.$offer->id);
     }
@@ -160,12 +149,7 @@ final class OfferController
         StaffAccess::ensureCanManage($ws);
         PackageRules::ensureDraft($o);
 
-        $o->update($request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'intro' => ['nullable', 'string', 'max:20000'],
-            'vat_rate' => ['required', 'integer', 'min:0', 'max:100'],
-            'valid_until' => ['nullable', 'date'],
-        ], [], ['title' => 'título', 'vat_rate' => 'IVA', 'valid_until' => 'validez']));
+        $o->update($request->validate(OfferEditor::updateRules(), [], OfferEditor::attributeNames()));
 
         return back();
     }
