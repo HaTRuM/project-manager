@@ -48,7 +48,7 @@ class OffersPackagesUpdate extends Tool
             return Response::error((string) $error);
         }
 
-        $all = $request->all();
+        $all = $this->stringLists($request->all(), ['issues', 'add_issues', 'remove_issues', 'depends_on']);
         $lists = Validator::make($all, [
             'issues' => 'nullable|array|max:200',
             'issues.*' => 'string|max:255',
@@ -95,15 +95,15 @@ class OffersPackagesUpdate extends Tool
         }
 
         $issueIds = null;
+        $change = null;
         $error = null;
-        $current = $package->issues()->pluck('issues.id')->map(fn ($id) => (int) $id)->all();
         if (array_key_exists('issues', $all)) {
             [$issueIds, $error] = $this->resolveClientIssues($offer, $all['issues'] ?? []);
         } elseif (! empty($all['add_issues']) || ! empty($all['remove_issues'])) {
             [$add, $error] = $this->resolveClientIssues($offer, $all['add_issues'] ?? []);
             if ($error === null) {
                 [$remove, $error] = $this->resolveClientIssues($offer, $all['remove_issues'] ?? []);
-                $issueIds = array_values(array_diff(array_unique([...$current, ...$add]), $remove ?? []));
+                $change = [$add, $remove];
             }
         }
         if ($error !== null) {
@@ -119,12 +119,15 @@ class OffersPackagesUpdate extends Tool
         }
 
         try {
-            DB::transaction(function () use ($editor, $package, $attributes, $issueIds, $dependencyIds): void {
+            DB::transaction(function () use ($editor, $package, $attributes, $issueIds, $change, $dependencyIds): void {
                 if ($attributes !== null) {
                     $package->update($attributes);
                 }
                 if ($issueIds !== null) {
                     $editor->setIssues($package, $issueIds);
+                }
+                if ($change !== null) {
+                    $editor->changeIssues($package, ...$change);
                 }
                 if ($dependencyIds !== null) {
                     $editor->setDependencies($package, $dependencyIds);

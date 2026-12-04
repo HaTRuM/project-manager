@@ -183,3 +183,13 @@ describe('clients-revoke-contact', function () {
             ->and($this->f['contact']->fresh()->disabled_at)->toBeNull();
     });
 });
+
+it('clients-invite asks which client when ambiguous and sends nothing', function () {
+    Client::query()->create(['workspace_id' => $this->f['workspace']->id, 'type' => 'persona', 'first_name' => 'Ana', 'last_name' => 'López', 'email' => 'al@x.test']);
+
+    AimsServer::actingAs($this->f['user'])->tool(ClientsInvite::class, ['client' => 'Ana', 'email' => 'n@n.test', 'confirm' => true])
+        ->assertHasErrors(['Varios clientes coinciden con «Ana»']);
+
+    expect(ClientInvitation::query()->count())->toBe(0);
+    Notification::assertNothingSent();
+});

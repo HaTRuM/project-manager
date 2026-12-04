@@ -36,7 +36,7 @@ class PlanReorder extends Tool
             return Response::error($refusal);
         }
 
-        $validator = Validator::make($request->all(), [
+        $validator = Validator::make($this->stringLists($request->all(), ['packages']), [
             'packages' => 'required|array|min:1|max:200',
             'packages.*' => 'string|max:255',
         ]);

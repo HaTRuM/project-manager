@@ -43,7 +43,7 @@ class OffersPackagesAdd extends Tool
             return Response::error((string) $error);
         }
 
-        $validator = Validator::make($request->all(), OfferEditor::packageRules() + [
+        $validator = Validator::make($this->stringLists($request->all(), ['issues', 'depends_on']), OfferEditor::packageRules() + [
             'issues' => 'nullable|array|max:200',
             'issues.*' => 'string|max:255',
             'depends_on' => 'nullable|array|max:50',

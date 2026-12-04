@@ -314,3 +314,43 @@ it('keeps another workspace\'s projects out of offers-create', function () {
     AimsServer::actingAs($this->f['user'])->tool(OffersCreate::class, ['client' => 'clinica', 'title' => 'X', 'project' => 'proyecto-ajeno'])
         ->assertHasErrors(['Ningún proyecto de Clínica Ejemplo SL coincide']);
 });
+
+dataset('offer write tools', [
+    'offers-update' => [OffersUpdate::class, ['title' => 'X']],
+    'offers-packages-add' => [OffersPackagesAdd::class, ['title' => 'X', 'price' => '1']],
+    'offers-packages-update' => [OffersPackagesUpdate::class, ['package' => '1', 'price' => '1']],
+    'offers-packages-remove' => [OffersPackagesRemove::class, ['package' => '1', 'confirm' => true]],
+    'offers-packages-add-sprint' => [OffersPackagesAddSprint::class, ['package' => '1']],
+    'offers-send' => [OffersSend::class, ['confirm' => true]],
+]);
+
+it('never reaches another workspace\'s offer', function (string $tool, array $args) {
+    $foreign = foreignOfferFixture();
+
+    AimsServer::actingAs($this->f['user'])->tool($tool, ['offer' => 'Oferta ajena'] + $args)
+        ->assertHasErrors(['Ningún presupuesto coincide con «Oferta ajena»']);
+
+    expect($foreign['offer']->fresh()->only(['title', 'status']))->toBe(['title' => 'Oferta ajena', 'status' => 'draft'])
+        ->and($foreign['offer']->packages()->pluck('price_cents')->all())->toBe([100]);
+    Notification::assertNothingSent();
+})->with('offer write tools');
+
+it('asks which offer when the reference is ambiguous and writes nothing', function (string $tool, array $args) {
+    Offer::query()->create([
+        'workspace_id' => $this->f['workspace']->id, 'client_id' => $this->f['client']->id, 'number' => '2026-002',
+        'title' => 'Fase 1 bis', 'vat_rate' => 21, 'created_by_user_id' => $this->f['user']->id,
+    ]);
+
+    AimsServer::actingAs($this->f['user'])->tool($tool, ['offer' => 'Fase 1'] + $args)
+        ->assertHasErrors(['Varios presupuestos coinciden con «Fase 1»']);
+
+    expect($this->f['offer']->fresh()->only(['title', 'status']))->toBe(['title' => 'Fase 1', 'status' => 'draft'])
+        ->and($this->f['offer']->packages()->pluck('price_cents')->all())->toBe([50000, 120000]);
+    Notification::assertNothingSent();
+})->with('offer write tools');
+
+it('accepts positions sent as numbers', function () {
+    $body = offerTool($this->f['user'], OffersPackagesAdd::class, ['offer' => '2026-001', 'title' => 'Z', 'price' => 99, 'depends_on' => [2]]);
+
+    expect($body['offer']['packages'][2])->toMatchArray(['price_cents' => 9900, 'depends_on' => ['Citas online']]);
+});

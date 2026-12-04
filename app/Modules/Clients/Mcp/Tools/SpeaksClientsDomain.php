@@ -128,6 +128,24 @@ trait SpeaksClientsDomain
         return [null, "Varios presupuestos coinciden con «{$reference}»: {$list}. ¿Cuál? Repite con su número."];
     }
 
+    /**
+     * LLMs send positions as numbers ("depends_on": [1]): list items become strings.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  list<string>  $keys
+     * @return array<string, mixed>
+     */
+    protected function stringLists(array $input, array $keys): array
+    {
+        foreach ($keys as $key) {
+            if (is_array($input[$key] ?? null)) {
+                $input[$key] = array_map(fn ($v) => is_int($v) || is_float($v) ? (string) $v : $v, $input[$key]);
+            }
+        }
+
+        return $input;
+    }
+
     /** draft | sent | expired */
     protected function offerStatus(Offer $offer): string
     {

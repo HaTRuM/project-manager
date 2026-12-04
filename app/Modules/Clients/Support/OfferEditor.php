@@ -111,6 +111,19 @@ final class OfferEditor
         $package->issues()->sync($issueIds);
     }
 
+    /**
+     * Adds tasks to the ones the package already has, and takes some out.
+     *
+     * @param  list<int>  $add
+     * @param  list<int>  $remove
+     */
+    public function changeIssues(OfferPackage $package, array $add, array $remove): void
+    {
+        PackageRules::ensureIssuesAvailable($package, $add);
+        $package->issues()->syncWithoutDetaching($add);
+        $package->issues()->detach($remove);
+    }
+
     /** @param list<int> $packageIds The packages it depends on (whole list). */
     public function setDependencies(OfferPackage $package, array $packageIds): void
     {
