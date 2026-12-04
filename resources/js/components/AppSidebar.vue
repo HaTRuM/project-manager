@@ -766,6 +766,7 @@ const appVersionDate = import.meta.env.VITE_APP_VERSION_DATE || '';
                         <SidebarMenuButton
                             as-child
                             :tooltip="team.name"
+                            class="pr-8"
                             :is-active="
                                 isTeamIssuesActive(team.key) ||
                                 isTeamProjectsActive(team.key) ||
@@ -787,7 +788,7 @@ const appVersionDate = import.meta.env.VITE_APP_VERSION_DATE || '';
                             <DropdownMenuTrigger as-child>
                                 <button
                                     type="button"
-                                    class="absolute top-1.5 right-1.5 flex rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/team:opacity-100 hover:bg-sidebar-accent hover:text-foreground focus-visible:opacity-100 data-[state=open]:opacity-100"
+                                    class="absolute top-1.5 right-1.5 flex rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/team:opacity-100 group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-foreground focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
                                     aria-label="Menú del equipo"
                                     title="Menú del equipo"
                                 >
@@ -851,7 +852,12 @@ const appVersionDate = import.meta.env.VITE_APP_VERSION_DATE || '';
                                         <span>Sprints</span>
                                     </Link>
                                 </SidebarMenuSubButton>
-                                <SidebarMenuSub>
+                                <SidebarMenuSub
+                                    v-if="
+                                        team.current_cycle_number ||
+                                        team.upcoming_cycle_number
+                                    "
+                                >
                                     <SidebarMenuSubItem
                                         v-if="team.current_cycle_number"
                                     >
