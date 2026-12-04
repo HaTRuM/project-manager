@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Cycles\Http\Controllers;
 
+use App\Http\Controllers\ResourceFileController;
 use App\Modules\Cycles\Models\Cycle;
 use App\Modules\Issues\Enums\IssuePriority;
 use App\Modules\Issues\Models\Issue;
@@ -248,7 +249,7 @@ final class CycleDetailController
                         'name' => $r->name,
                         'url' => $r->type === 'link'
                             ? $r->url
-                            : ($media?->getFullUrl() ?? null),
+                            : ($media !== null ? ResourceFileController::url('cycle', $r->id) : null),
                         'mime_type' => $media?->mime_type,
                         'size' => $media ? (int) $media->size : null,
                         'created_at' => $r->created_at?->toIso8601String(),

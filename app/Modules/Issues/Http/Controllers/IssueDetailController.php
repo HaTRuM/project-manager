@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Issues\Http\Controllers;
 
+use App\Http\Controllers\ResourceFileController;
 use App\Models\Plan;
 use App\Modules\Clients\Models\SupportTicket;
 use App\Modules\Cycles\Models\Cycle;
@@ -232,7 +233,7 @@ final class IssueDetailController
                         'name' => $r->name,
                         'url' => $r->type === 'link'
                             ? $r->url
-                            : ($media?->getFullUrl() ?? null),
+                            : ($media !== null ? ResourceFileController::url('issue', $r->id) : null),
                         'mime_type' => $media?->mime_type,
                         'size' => $media ? (int) $media->size : null,
                         'created_at' => $r->created_at?->toIso8601String(),

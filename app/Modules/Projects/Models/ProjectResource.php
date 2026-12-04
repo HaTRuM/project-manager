@@ -46,6 +46,6 @@ class ProjectResource extends Model implements HasMedia
     {
         $this->addMediaCollection('attachment')
             ->singleFile()
-            ->useDisk('public');
+            ->useDisk('local');
     }
 }

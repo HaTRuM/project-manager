@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Projects\Http\Controllers;
 
+use App\Http\Controllers\ResourceFileController;
 use App\Models\Plan;
 use App\Models\User;
 use App\Modules\Integrations\Github\Models\GithubBranch;
@@ -276,7 +277,7 @@ final class ProjectDetailController
                         'name' => $r->name,
                         'url' => $r->type === 'link'
                             ? $r->url
-                            : ($media?->getFullUrl() ?? null),
+                            : ($media !== null ? ResourceFileController::url('project', $r->id) : null),
                         'mime_type' => $media?->mime_type,
                         'size' => $media ? (int) $media->size : null,
                         'created_at' => $r->created_at?->toIso8601String(),

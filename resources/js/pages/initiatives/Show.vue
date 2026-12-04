@@ -105,7 +105,7 @@ const TAB_LABELS: Record<'overview' | 'projects' | 'activity', string> = {
 };
 
 const descriptionHtml = computed<string>(() =>
-    renderMarkdown(props.initiative.description),
+    renderMarkdown(props.initiative.description, { issueRefs: false }),
 );
 
 function fmtDate(iso: string | null): string {

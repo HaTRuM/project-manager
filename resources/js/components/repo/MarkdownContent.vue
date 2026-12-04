@@ -2,7 +2,11 @@
 import { router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import IssueRefHoverCard from '@/components/repo/IssueRefHoverCard.vue';
-import { renderMarkdown } from '@/lib/markdown';
+import {
+    ISSUE_REF_MARKER_RE,
+    renderMarkdown,
+    sanitizeHtml,
+} from '@/lib/markdown';
 
 const props = defineProps<{
     /** Raw markdown source. */
@@ -16,10 +20,13 @@ const props = defineProps<{
     class?: string;
 }>();
 
-type Segment = { kind: 'html'; html: string } | { kind: 'ref'; identifier: string };
+type Segment =
+    | { kind: 'html'; html: string }
+    | { kind: 'ref'; identifier: string };
 
 const segments = computed<Segment[]>(() => {
     const html = renderMarkdown(props.source ?? null);
+
     if (!html) {
         return [];
     }
@@ -27,18 +34,26 @@ const segments = computed<Segment[]>(() => {
     const out: Segment[] = [];
     let lastIndex = 0;
     let match: RegExpExecArray | null;
-    const re = /<<ISSUE-REF:([A-Z][A-Z0-9]*-\d+)>>/g;
+    const re = new RegExp(ISSUE_REF_MARKER_RE.source, 'g');
 
     while ((match = re.exec(html)) !== null) {
         if (match.index > lastIndex) {
-            out.push({ kind: 'html', html: html.slice(lastIndex, match.index) });
+            out.push({
+                kind: 'html',
+                // Each piece goes through DOMPurify again: v-html never gets a
+                // fragment that was cut out of sanitised markup.
+                html: sanitizeHtml(html.slice(lastIndex, match.index)),
+            });
         }
+
         out.push({ kind: 'ref', identifier: match[1] });
         lastIndex = match.index + match[0].length;
     }
+
     if (lastIndex < html.length) {
-        out.push({ kind: 'html', html: html.slice(lastIndex) });
+        out.push({ kind: 'html', html: sanitizeHtml(html.slice(lastIndex)) });
     }
+
     return out;
 });
 
@@ -46,26 +61,37 @@ const segments = computed<Segment[]>(() => {
  * Replace the Nth `[ ]` / `[x]` task token in the original source.
  * Counts only tokens at the start of list items.
  */
-function toggleTaskAt(source: string, taskIndex: number, nextChecked: boolean): string {
+function toggleTaskAt(
+    source: string,
+    taskIndex: number,
+    nextChecked: boolean,
+): string {
     const lineRe = /^([ \t]*[-*+]\s+)\[( |x|X)\]/gm;
     let n = 0;
+
     return source.replace(lineRe, (whole, prefix) => {
-        const replaced = n === taskIndex
-            ? `${prefix}[${nextChecked ? 'x' : ' '}]`
-            : whole;
+        const replaced =
+            n === taskIndex ? `${prefix}[${nextChecked ? 'x' : ' '}]` : whole;
         n++;
+
         return replaced;
     });
 }
 
 function onClick(event: MouseEvent): void {
     const target = event.target as HTMLElement | null;
+
     if (!target) {
         return;
     }
-    if (target.tagName !== 'INPUT' || (target as HTMLInputElement).type !== 'checkbox') {
+
+    if (
+        target.tagName !== 'INPUT' ||
+        (target as HTMLInputElement).type !== 'checkbox'
+    ) {
         return;
     }
+
     if (!props.identifier || props.interactiveTasks === false) {
         return;
     }
@@ -75,13 +101,15 @@ function onClick(event: MouseEvent): void {
         root.querySelectorAll('input[type="checkbox"]'),
     ) as HTMLInputElement[];
     const idx = checkboxes.indexOf(target as HTMLInputElement);
+
     if (idx < 0) {
         return;
     }
 
     event.preventDefault();
-    const nextChecked = !((target as HTMLInputElement).defaultChecked);
+    const nextChecked = !(target as HTMLInputElement).defaultChecked;
     const nextSource = toggleTaskAt(props.source ?? '', idx, nextChecked);
+
     if (nextSource === (props.source ?? '')) {
         return;
     }
@@ -95,10 +123,7 @@ function onClick(event: MouseEvent): void {
 </script>
 
 <template>
-    <div
-        :class="['markdown-body', $props.class]"
-        @click="onClick"
-    >
+    <div :class="['markdown-body', $props.class]" @click="onClick">
         <template v-for="(seg, i) in segments" :key="i">
             <span v-if="seg.kind === 'html'" v-html="seg.html"></span>
             <IssueRefHoverCard v-else :identifier="seg.identifier" />

@@ -16,6 +16,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Turns a widget submission into a triage task of the widget's team in
@@ -25,6 +26,9 @@ use Illuminate\Support\Str;
  */
 final class TicketIntake
 {
+    /** Largest screenshot canvas accepted (about 8K × 5K). */
+    private const MAX_PIXELS = 40_000_000;
+
     public const LABEL = 'Soporte';
 
     private const KIND_TITLES = ['incidencia' => 'Incidencia', 'duda' => 'Duda', 'mejora' => 'Mejora'];
@@ -122,6 +126,15 @@ final class TicketIntake
         $raw = (string) file_get_contents($file->getRealPath());
         if (! function_exists('imagecreatefromstring')) {
             return $raw;
+        }
+
+        // A few-MB PNG can declare 30000×30000 px and exhaust memory when
+        // decoded. Anonymous senders reach this, so refuse huge canvases.
+        $size = @getimagesizefromstring($raw);
+        if ($size === false || $size[0] * $size[1] > self::MAX_PIXELS) {
+            throw ValidationException::withMessages([
+                'screenshots' => 'La captura es demasiado grande. Envía una imagen más pequeña.',
+            ]);
         }
 
         $img = @imagecreatefromstring($raw);

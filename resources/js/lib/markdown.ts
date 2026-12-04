@@ -9,43 +9,49 @@ marked.setOptions({
 const TABLE_RE = /<table\b[\s\S]*?<\/table>/gi;
 
 const ISSUE_REF_RE = /\b([A-Z][A-Z0-9]*-\d+)\b/g;
-const TAG_SPLIT_RE = /(<[^>]+>)/;
-const CODE_OPEN_RE = /^<(code|pre)\b/i;
-const CODE_CLOSE_RE = /^<\/(code|pre)>/i;
+
+// Issue references are marked with two private-use characters, so the
+// marker survives HTML serialisation untouched and can never be confused
+// with markup. They are stripped from the source first: nobody can smuggle
+// a marker into an attribute and make <MarkdownContent> split a tag open.
+const REF_OPEN = '';
+const REF_CLOSE = '';
+const REF_CHARS_RE = /[]/g;
+
+export const ISSUE_REF_MARKER_RE = /([A-Z][A-Z0-9]*-\d+)/g;
 
 /**
- * Wrap LAM-XXX style identifiers in inline placeholders that <MarkdownContent>
- * later substitutes with hover-card-aware components. Skips `<code>` / `<pre>`
- * regions so identifiers inside code blocks render as plain text.
+ * Mark LAM-XXX style identifiers that <MarkdownContent> later swaps for
+ * hover cards. Works on the sanitised DOM's text nodes, never on the HTML
+ * string, so an identifier inside an attribute is left alone, and skips
+ * `<code>` / `<pre>` so identifiers in code render as plain text.
  */
 function wrapIssueRefs(html: string): string {
-    const parts = html.split(TAG_SPLIT_RE);
-    let inCode = 0;
-    let i = 0;
+    const template = document.createElement('template');
+    template.innerHTML = html;
 
-    return parts
-        .map((part) => {
-            const isTag = i++ % 2 === 1;
+    const walker = document.createTreeWalker(
+        template.content,
+        NodeFilter.SHOW_TEXT,
+    );
+    const texts: Text[] = [];
 
-            if (isTag) {
-                if (CODE_OPEN_RE.test(part)) {
-                    inCode++;
-                }
+    while (walker.nextNode()) {
+        const node = walker.currentNode as Text;
 
-                if (CODE_CLOSE_RE.test(part)) {
-                    inCode = Math.max(0, inCode - 1);
-                }
+        if (!node.parentElement?.closest('code, pre')) {
+            texts.push(node);
+        }
+    }
 
-                return part;
-            }
+    for (const node of texts) {
+        node.data = node.data.replace(
+            ISSUE_REF_RE,
+            `${REF_OPEN}$1${REF_CLOSE}`,
+        );
+    }
 
-            if (inCode > 0) {
-                return part;
-            }
-
-            return part.replace(ISSUE_REF_RE, '<<ISSUE-REF:$1>>');
-        })
-        .join('');
+    return template.innerHTML;
 }
 
 /**
@@ -97,12 +103,16 @@ export function sanitizeHtml(html: string): string {
     });
 }
 
-export function renderMarkdown(source: string | null | undefined): string {
+export function renderMarkdown(
+    source: string | null | undefined,
+    { issueRefs = true }: { issueRefs?: boolean } = {},
+): string {
     if (!source) {
         return '';
     }
 
     const preprocessed = source
+        .replace(REF_CHARS_RE, '')
         .replace(TRUNCATION_MARKER_RE, '')
         .replace(REPO_ISSUE_TAG_RE, '$1');
     const html = marked.parse(preprocessed, { async: false }) as string;
@@ -120,5 +130,5 @@ export function renderMarkdown(source: string | null | undefined): string {
         '<input$1$2',
     );
 
-    return wrapIssueRefs(enabledTasks);
+    return issueRefs ? wrapIssueRefs(enabledTasks) : enabledTasks;
 }

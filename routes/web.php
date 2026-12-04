@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\GithubOAuthController;
 use App\Http\Controllers\PlanRawController;
+use App\Http\Controllers\ResourceFileController;
 use App\Modules\Issues\Http\Controllers\InboxController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('dashboard', '/issues')->name('dashboard');
     Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index');
     Route::get('/plans/{plan}/raw', PlanRawController::class)->name('plans.raw');
+    Route::get('files/{kind}/{resource}', ResourceFileController::class)
+        ->whereIn('kind', ['issue', 'project', 'cycle'])
+        ->whereNumber('resource')
+        ->name('resource-files.show');
 });
 
 // GitHub OAuth — sign in and account linking.

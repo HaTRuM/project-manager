@@ -56,7 +56,7 @@ describe('issue resources', function () {
     });
 
     it('stores an uploaded file', function () {
-        Storage::fake('public');
+        Storage::fake('local');
 
         ($this->as)()->post(route('issues.resources.store', ['identifier' => 'ENG-1']), [
             'type' => 'file',

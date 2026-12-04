@@ -32,7 +32,10 @@ final class SecurityHeaders
         if (! $headers->has('Content-Security-Policy')) {
             $headers->set(
                 'Content-Security-Policy',
-                "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+                // img-src: markdown from anonymous widget tickets and client
+                // comments may embed images; external ones would tell their
+                // author when and from where a member opened the ticket.
+                "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; img-src 'self' data: blob:",
             );
         }
 

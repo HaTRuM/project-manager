@@ -46,12 +46,12 @@ final class CycleResourceController
                 $resource->addMedia($upload->getRealPath())
                     ->usingFileName($upload->hashName())
                     ->usingName($upload->getClientOriginalName())
-                    ->toMediaCollection('attachment', 'public');
+                    ->toMediaCollection('attachment', 'local');
             });
         } else {
             $data = $request->validate([
                 'name' => 'required|string|max:200',
-                'url' => 'required|url|max:1024',
+                'url' => 'required|url:http,https|max:1024',
             ]);
 
             CycleResource::create([

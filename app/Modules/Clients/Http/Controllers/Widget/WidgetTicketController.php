@@ -105,7 +105,11 @@ final class WidgetTicketController
         }
 
         $files = array_values(array_filter((array) $request->file('screenshots', [])));
-        $issue = $intake->create($widget, $data, $identity, $files);
+        try {
+            $issue = $intake->create($widget, $data, $identity, $files);
+        } catch (ValidationException $e) {
+            return $this->cors(new JsonResponse(['message' => $e->getMessage(), 'errors' => $e->errors()], 422), $origin);
+        }
         $notifier->ticketReceived($issue, $widget);
 
         return $this->cors(new JsonResponse(['identifier' => $issue->identifier()], 201), $origin);

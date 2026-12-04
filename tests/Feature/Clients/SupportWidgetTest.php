@@ -158,6 +158,19 @@ describe('screenshots', function () {
             ->assertJsonValidationErrors('screenshots');
     });
 
+    it('refuses a small file that declares a huge canvas (decompression bomb)', function () {
+        $ihdr = 'IHDR'.pack('NNCCCCC', 30000, 30000, 8, 2, 0, 0, 0);
+        $png = "\x89PNG\r\n\x1a\n".pack('N', 13).$ihdr.pack('N', crc32($ihdr))
+            .pack('N', 0).'IEND'.pack('N', crc32('IEND'));
+        $bomb = UploadedFile::fake()->createWithContent('bomb.png', $png);
+
+        $this->withHeaders($this->origin)->postJson($this->url, $this->ticket + ['screenshots' => [$bomb]])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('screenshots');
+
+        expect(SupportTicket::query()->count())->toBe(0);
+    });
+
     it('serves a screenshot only to the workspace team and the project\'s client', function () {
         $this->withHeaders($this->origin)->post($this->url, $this->ticket + ['screenshots' => [UploadedFile::fake()->image('a.png')]]);
         $file = SupportTicket::query()->sole()->files->first();
