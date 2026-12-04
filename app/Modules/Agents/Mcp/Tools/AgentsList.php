@@ -47,6 +47,7 @@ class AgentsList extends Tool
                 'queued' => $queue->queued($workspace, $a->id)->map->identifier()->values()->all(),
                 'working' => $queue->working($workspace, $a->id)->map->identifier()->values()->all(),
                 'waiting_for_reply' => $queue->waiting($workspace, $a->id)->map->identifier()->values()->all(),
+                'in_review' => $queue->inReview($workspace, $a->id)->map->identifier()->values()->all(),
             ])->all();
 
         $summary = $agents === [] ? 'No hay agentes en este espacio. Se crean en Ajustes → Agentes.'

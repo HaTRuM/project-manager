@@ -9,6 +9,8 @@ use App\Modules\Clients\Support\PortalScope;
 use App\Modules\Clients\Support\StaffNotifier;
 use App\Modules\Clients\Support\Toast;
 use App\Modules\Issues\Models\Comment;
+use App\Modules\Review\Models\Delivery;
+use App\Modules\Review\Support\EvidenceMedia;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -37,10 +39,57 @@ final class PortalTaskController
             ->get()
             ->map(fn (Comment $c) => PortalPresenter::comment($c, (int) $request->user()->id));
 
+        // Only deliveries a teammate chose to show; no evidence notes or reviewer feedback.
+        $deliveries = Delivery::query()
+            ->where('issue_id', $issue->id)
+            ->where('shared_with_client', true)
+            ->whereNot('status', Delivery::SUPERSEDED)
+            ->with('media')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (Delivery $d): array => [
+                'id' => $d->id,
+                'summary' => $d->summary,
+                'preview_url' => $d->preview_url,
+                'submitted_at' => $d->created_at?->toIso8601String(),
+                'media' => EvidenceMedia::present($d),
+                'client_verdict' => $d->client_verdict,
+                'client_note' => $d->client_note,
+            ])->values();
+
         return Inertia::render('portal/Task', [
             'task' => PortalPresenter::task($issue),
             'comments' => $comments,
+            'deliveries' => $deliveries,
         ]);
+    }
+
+    /**
+     * The client's view on a delivery shown to them. It is a signal for the
+     * team (and a comment they see), never a sign-off: a teammate approves.
+     */
+    public function verdict(Request $request, string $identifier, int $delivery): RedirectResponse
+    {
+        $issue = PortalScope::issueByIdentifier($identifier);
+        $d = Delivery::query()->where('issue_id', $issue->id)->where('shared_with_client', true)->find($delivery);
+        abort_if($d === null, 404);
+        $data = $request->validate([
+            'verdict' => ['required', 'in:approved,changes'],
+            'note' => ['nullable', 'string', 'max:5000', 'required_if:verdict,changes'],
+        ], [], ['note' => 'qué cambiarías']);
+
+        $d->update(['client_verdict' => $data['verdict'], 'client_note' => $data['note'] ?? null, 'client_verdict_at' => now()]);
+        $comment = Comment::query()->create([
+            'issue_id' => $issue->id,
+            'user_id' => $request->user()->id,
+            'body' => ($data['verdict'] === 'approved' ? '👍 Me parece bien.' : '✏️ Pido cambios.')
+                .(filled($data['note'] ?? null) ? ' '.$data['note'] : ''),
+            'visibility' => 'client',
+        ]);
+        app(StaffNotifier::class)->clientCommented($comment, $issue, PortalScope::client());
+        Toast::success('Gracias, se lo hemos hecho llegar al equipo.');
+
+        return back();
     }
 
     public function comment(Request $request, string $identifier): RedirectResponse

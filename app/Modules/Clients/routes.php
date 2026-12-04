@@ -73,6 +73,8 @@ Route::middleware(['web', 'auth', EnsurePortalClient::class])->prefix('portal')-
     Route::get('tareas/{identifier}', [PortalTaskController::class, 'show'])->name('portal.task');
     Route::post('tareas/{identifier}/comentarios', [PortalTaskController::class, 'comment'])
         ->middleware('throttle:30,1')->name('portal.task.comment');
+    Route::post('tareas/{identifier}/entregas/{delivery}/veredicto', [PortalTaskController::class, 'verdict'])
+        ->middleware('throttle:20,1')->name('portal.task.verdict');
     Route::get('ofertas', [PortalOfferController::class, 'index'])->name('portal.offers');
     Route::get('ofertas/{number}', [PortalOfferController::class, 'show'])->name('portal.offer');
     Route::post('ofertas/{number}/paquetes/{package}/aceptar', [PortalOfferController::class, 'accept'])

@@ -24,6 +24,7 @@ final class ConfineClientUsers
         'portal',
         'portal/*',
         'support/files/*', // the controller checks the file belongs to their client
+        'review/media/*', // only media of deliveries shared with them, on their projects
         'logout',
         'settings/profile',
         'settings/security',

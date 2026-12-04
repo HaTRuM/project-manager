@@ -33,6 +33,7 @@ import {
     Users,
     Waypoints,
     Bot,
+    Scale,
 } from 'lucide-vue-next';
 import {
     computed,
@@ -257,6 +258,7 @@ type SearchItem = {
 };
 const staticPages: SearchItem[] = [
     { label: 'Bandeja', href: '/inbox', kind: 'Page' },
+    { label: 'Para decidir', href: '/decide', kind: 'Page' },
     { label: 'Mis tareas', href: '/issues?assignee=me', kind: 'Page' },
     { label: 'Proyectos', href: '/projects', kind: 'Page' },
     { label: 'Clientes', href: '/clients', kind: 'Page' },
@@ -576,6 +578,18 @@ const appVersionDate = import.meta.env.VITE_APP_VERSION_DATE || '';
                             <Link :href="'/inbox'">
                                 <Inbox />
                                 <span>Bandeja</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="currentPath === '/decide'"
+                            tooltip="Para decidir"
+                        >
+                            <Link :href="'/decide'">
+                                <Scale />
+                                <span>Para decidir</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

@@ -31,11 +31,12 @@ use Laravel\Mcp\Server\Tool;
     "cycles-*, teams-*, labels-*, clients-*, offers-*, views-*, workspace-*, graphs-* (graphs-attach).\n\n".
     'Issues are TEAMKEY-N (LAM-275), or pass `query` with title words. Cycles are (team_key, '.
     "number); 'me' is the caller.\n\n".
-    'Voice: briefing first; clients-list, offers-list, offers-get, plan-get; read `summary` aloud. '.
+    'Voice: briefing first; clients-list, offers-get, plan-get; read `summary` aloud. '.
     "Destructive or outward (email) tools preview first and act only with confirm: true.\n\n".
-    'Interfaces use board-overview, board-issues, board-issue; pick up work with issues-start.'."\n\n".
-    'DOCUMENT EVERY PROJECT, MILESTONE AND ISSUE THE SAME WAY: HTML plan with Mermaid and Chart.js, '.
-    'labels, acceptance criteria, code graph (planned before coding, implemented after). See '.
+    'Interfaces: board-overview, board-issues, board-issue; issues-start. Agents: issues-next, issues-ask, '.
+    'issues-submit (a human approves: reviews-decide).'."\n\n".
+    'DOCUMENT EVERY PROJECT, MILESTONE AND ISSUE: criteria, HTML plan (Mermaid, Chart.js), labels, '.
+    'code graph (planned, then implemented). See '.
     'aims://guides/documentation, aims://guides/planning, aims://guides/diagrams, aims://guides/graphs, '.
     '`graphs-schema`.'
 )]

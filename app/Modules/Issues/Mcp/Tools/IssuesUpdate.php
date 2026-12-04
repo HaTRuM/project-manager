@@ -11,6 +11,7 @@ use App\Modules\Cycles\Models\Cycle;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\IssueActivityRecorder;
 use App\Modules\Projects\Models\Project;
+use App\Modules\Review\Support\Criteria;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -74,6 +75,9 @@ class IssuesUpdate extends Tool
             'plan_libs' => 'sometimes|nullable|array|prohibited_unless:plan_format,html',
             'plan_libs.*' => 'string|in:mermaid,chart',
             'skip_plan' => 'sometimes|nullable|boolean',
+            'acceptance_criteria' => 'sometimes|array|max:30',
+            'acceptance_criteria.*' => 'string|max:1000',
+            'appetite' => 'sometimes|nullable|string|in:tarde,dia,semana',
         ])->validate();
 
         $skipPlan = (bool) ($data['skip_plan'] ?? false);
@@ -85,9 +89,10 @@ class IssuesUpdate extends Tool
             ? array_values(array_unique($data['plan_libs']))
             : null;
 
-        if (! $skipPlan && ($planContent === null || $planContent === '')) {
+        $newCriteria = array_key_exists('acceptance_criteria', $data) ? (array) $data['acceptance_criteria'] : null;
+        if (! $skipPlan && ($planContent === null || $planContent === '') && ($newCriteria === null || $newCriteria === [])) {
             return Response::error(
-                'Plan is required. Pass plan_content (markdown or HTML) or skip_plan=true.'
+                'Plan is required. Pass plan_content (markdown or HTML), acceptance_criteria, or skip_plan=true.'
             );
         }
 
@@ -115,6 +120,9 @@ class IssuesUpdate extends Tool
         }
         if (array_key_exists('due_date', $data)) {
             $changes['due_date'] = $data['due_date'];
+        }
+        if (array_key_exists('appetite', $data)) {
+            $changes['appetite'] = $data['appetite'];
         }
 
         if (array_key_exists('state', $data)) {
@@ -232,6 +240,8 @@ class IssuesUpdate extends Tool
             $user?->getAuthIdentifier() !== null ? (int) $user->getAuthIdentifier() : null,
         );
 
+        $criteriaRows = $newCriteria !== null ? Criteria::replace($issue, $newCriteria) : null;
+
         $planSummary = null;
         if ($planContent !== null && $planContent !== '') {
             $plan = $this->attachPlan(
@@ -246,7 +256,9 @@ class IssuesUpdate extends Tool
             'updated_fields' => array_merge(
                 array_keys($changes),
                 array_key_exists('labels', $data) ? ['labels'] : [],
+                $criteriaRows !== null ? ['acceptance_criteria'] : [],
             ),
+            'acceptance_criteria' => $criteriaRows,
             'labels_applied' => $labels['applied'],
             'labels_unknown' => $labels['unknown'],
             'url' => '/issues/'.$team->key.'-'.$issue->number,
@@ -304,7 +316,14 @@ class IssuesUpdate extends Tool
                 .'REQUIRES plan_format="html". With plan_format="md" the renderer skips the iframe entirely '
                 .'and NO diagram is drawn.'
             ),
-            'skip_plan' => $schema->boolean()->description('Set true to bypass the plan requirement (default false).'),
+            'skip_plan' => $schema->boolean()->description('Set true to bypass the plan requirement (default false). Not needed when acceptance_criteria are given.'),
+            'acceptance_criteria' => $schema->array()->items($schema->string())->description(
+                'Replaces the acceptance criteria: one line each, saying how we will know it is right. '
+                .'Deliveries (issues-submit) give evidence per criterion.'
+            ),
+            'appetite' => $schema->string()->enum(['tarde', 'dia', 'semana'])->description(
+                'How much it is worth spending, instead of estimating: "tarde", "dia" or "semana"; null clears it.'
+            ),
             'workspace_slug' => $schema->string()->description(
                 'Workspace slug. Omit only when the user belongs to a single workspace — '
                 .'when omitted the FIRST membership by id is used, which may not be the one '

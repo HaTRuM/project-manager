@@ -115,6 +115,7 @@ final class IssueWriteController
             'project_id' => ['sometimes', 'nullable', 'integer', $scoped['project']],
             'cycle_id' => ['sometimes', 'nullable', 'integer', $scoped['cycle']],
             'estimate' => 'sometimes|nullable|numeric|min:0',
+            'appetite' => 'sometimes|nullable|string|in:tarde,dia,semana',
             'due_date' => 'sometimes|nullable|date',
             'labels' => 'sometimes|array',
             'labels.*' => ['integer', $scoped['label']],

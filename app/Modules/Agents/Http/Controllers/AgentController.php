@@ -52,6 +52,7 @@ final class AgentController
             'webhook_url' => $u->is_agent ? $u->agentProfile?->webhook_url : null,
             'working' => $this->queue->working($ws, $u->id)->map($present)->values(),
             'waiting' => $this->queue->waiting($ws, $u->id)->map($present)->values(),
+            'in_review' => $this->queue->inReview($ws, $u->id)->map($present)->values(),
             'queued' => $this->queue->queued($ws, $u->id)->take(30)->map($present)->values(),
         ];
 

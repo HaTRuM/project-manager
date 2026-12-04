@@ -10,6 +10,7 @@ use App\Modules\Cycles\Models\Cycle;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\IssueActivityRecorder;
 use App\Modules\Projects\Models\Project;
+use App\Modules\Review\Support\Criteria;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -92,6 +93,7 @@ class IssuesCreate extends Tool
             'plan_libs' => 'nullable|array|prohibited_unless:plan_format,html',
             'plan_libs.*' => 'string|in:mermaid,chart',
             'skip_plan' => 'nullable|boolean',
+            'appetite' => 'nullable|string|in:tarde,dia,semana',
         ])->validate();
 
         $skipPlan = (bool) ($data['skip_plan'] ?? false);
@@ -103,17 +105,18 @@ class IssuesCreate extends Tool
             ? array_values(array_unique($data['plan_libs']))
             : null;
 
-        if (! $skipPlan && ($planContent === null || $planContent === '')) {
-            return Response::error(
-                'Plan is required. Pass plan_content (markdown or HTML) or skip_plan=true.'
-            );
-        }
-
         $skipScrum = (bool) ($data['skip_scrum'] ?? false);
         $criteria = array_values(array_filter(
             array_map('trim', $data['acceptance_criteria'] ?? []),
             static fn (string $line): bool => $line !== '',
         ));
+
+        // The criteria say what "done" means; with them a plan is optional.
+        if (! $skipPlan && ($planContent === null || $planContent === '') && $criteria === []) {
+            return Response::error(
+                'Plan is required. Pass plan_content (markdown or HTML), acceptance_criteria, or skip_plan=true.'
+            );
+        }
 
         if (! $skipScrum && $criteria === []) {
             return Response::error(
@@ -240,6 +243,13 @@ class IssuesCreate extends Tool
             $user->getAuthIdentifier() !== null ? (int) $user->getAuthIdentifier() : null,
         );
 
+        if ($criteria !== []) {
+            Criteria::replace($issue, $criteria);
+        }
+        if (filled($data['appetite'] ?? null)) {
+            $issue->forceFill(['appetite' => $data['appetite']])->saveQuietly();
+        }
+
         $planSummary = null;
         if ($planContent !== null && $planContent !== '') {
             $plan = $this->attachPlan(
@@ -337,7 +347,10 @@ class IssuesCreate extends Tool
                 .'REQUIRES plan_format="html". With plan_format="md" the renderer skips the iframe entirely '
                 .'and NO diagram is drawn.'
             ),
-            'skip_plan' => $schema->boolean()->description('Set true to bypass the plan requirement (default false).'),
+            'skip_plan' => $schema->boolean()->description('Set true to bypass the plan requirement (default false). Not needed when acceptance_criteria are given.'),
+            'appetite' => $schema->string()->enum(['tarde', 'dia', 'semana'])->description(
+                'How much it is worth spending on this, instead of estimating: "tarde" (an afternoon), "dia", "semana".'
+            ),
             'workspace_slug' => $schema->string()->description(
                 'Workspace slug. Omit only when the user belongs to a single workspace — '
                 .'when omitted the FIRST membership by id is used, which may not be the one '

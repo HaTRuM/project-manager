@@ -12,6 +12,8 @@ use App\Modules\Integrations\Github\Models\GithubLink;
 use App\Modules\Issues\Enums\IssuePriority;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Projects\Models\ProjectMilestone;
+use App\Modules\Review\Models\Delivery;
+use App\Modules\Review\Models\IssueCriterion;
 use App\Modules\Teams\Models\Label;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
@@ -45,6 +47,8 @@ class Issue extends Model
         'assignee_user_id',
         'creator_user_id',
         'estimate',
+        'appetite',
+        'variant_label',
         'due_date',
         'started_at',
         'completed_at',
@@ -58,6 +62,7 @@ class Issue extends Model
         'due_date' => 'date',
         'started_at' => 'datetime',
         'waiting_reply_since' => 'datetime',
+        'in_review_since' => 'datetime',
         'completed_at' => 'datetime',
         'canceled_at' => 'datetime',
         'archived_at' => 'datetime',
@@ -152,6 +157,16 @@ class Issue extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(Attachment::class);
+    }
+
+    public function criteria(): HasMany
+    {
+        return $this->hasMany(IssueCriterion::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(Delivery::class)->orderBy('id');
     }
 
     public function resources(): HasMany
