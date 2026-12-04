@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Support\StaffAccess;
 use App\Modules\Clients\Support\Toast;
+use App\Support\Auth\RevokeUserAccess;
 use Illuminate\Http\RedirectResponse;
 
 final class ClientContactController
@@ -24,7 +25,7 @@ final class ClientContactController
 
         $contact = User::query()->where('client_id', $c->id)->findOrFail($user);
         $contact->forceFill(['disabled_at' => now(), 'remember_token' => null])->save();
-        $contact->tokens()->delete();
+        RevokeUserAccess::for($contact);
 
         Toast::success('Acceso al portal revocado.');
 

@@ -7,6 +7,8 @@ use App\Modules\Clients\Models\ClientInvitation;
 use App\Modules\Clients\Notifications\ClientInvitationNotification;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Projects\Models\Project;
+use App\Support\Passport\PersonalTokens;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 
@@ -175,6 +177,27 @@ describe('inviting client contacts', function () {
             ->and(Comment::query()->where('user_id', $contact->id)->count())->toBe(1);
 
         $this->actingAs($contact->fresh())->get('/portal')->assertForbidden();
+    });
+
+    it('signs a revoked contact out of every session and token', function () {
+        usePassportTestKeys();
+        config(['session.driver' => 'database']);
+        $contact = $this->f['contact'];
+        DB::table('sessions')->insert([
+            'id' => str_repeat('s', 40), 'user_id' => $contact->id, 'ip_address' => '10.0.0.1',
+            'user_agent' => 'test', 'payload' => base64_encode(serialize([])), 'last_activity' => time(),
+        ]);
+        app(PersonalTokens::class)->ensureClient();
+        $tokenId = $contact->createToken('portal', ['mcp'])->getToken()->getKey();
+        DB::table('oauth_refresh_tokens')->insert([
+            'id' => str_repeat('r', 80), 'access_token_id' => $tokenId, 'revoked' => false, 'expires_at' => now()->addMonth(),
+        ]);
+
+        $this->delete('/clients/'.$this->f['client']->id.'/contacts/'.$contact->id)->assertRedirect();
+
+        expect(DB::table('sessions')->where('user_id', $contact->id)->exists())->toBeFalse()
+            ->and(DB::table('oauth_access_tokens')->where('user_id', $contact->id)->where('revoked', false)->exists())->toBeFalse()
+            ->and(DB::table('oauth_refresh_tokens')->where('access_token_id', $tokenId)->value('revoked'))->toBeTruthy();
     });
 
     it('cannot revoke a staff user through the contacts endpoint', function () {
