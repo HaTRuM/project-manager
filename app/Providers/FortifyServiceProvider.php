@@ -46,6 +46,7 @@ class FortifyServiceProvider extends ServiceProvider
 
             if ($user === null
                 || $user->disabled_at !== null
+                || $user->isAgent()
                 || ! Hash::check((string) $request->input('password'), (string) $user->password)) {
                 return null;
             }

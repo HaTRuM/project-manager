@@ -57,6 +57,7 @@ class Issue extends Model
         'priority' => IssuePriority::class,
         'due_date' => 'date',
         'started_at' => 'datetime',
+        'waiting_reply_since' => 'datetime',
         'completed_at' => 'datetime',
         'canceled_at' => 'datetime',
         'archived_at' => 'datetime',

@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Issues\Mcp\Tools;
 
 use App\Core\Mcp\ResolvesWorkspace;
-use App\Modules\Clients\Support\PackageGate;
 use App\Modules\Issues\Models\Issue;
-use App\Modules\Issues\Support\IssueActivityRecorder;
-use App\Modules\Teams\Models\WorkflowState;
+use App\Modules\Issues\Support\IssueStarter;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -31,8 +28,6 @@ class IssuesStart extends Tool
     use ResolvesWorkspace;
 
     /** State types an issue can still be started from. */
-    private const STARTABLE = ['triage', 'backlog', 'unstarted'];
-
     public function handle(Request $request): Response
     {
         $workspace = $this->bindWorkspace($request->get('workspace_slug'));
@@ -56,60 +51,10 @@ class IssuesStart extends Tool
 
         $issue = Issue::query()->with(['team:id,key,color', 'workflowState'])->findOrFail($found->getKey());
 
-        // An archived issue is hidden from every list: starting it would put
-        // work on something nobody can see.
-        if ($issue->archived_at !== null) {
-            return Response::error(
-                $this->issueIdentifier($issue).' is archived. Unarchive it before starting work.'
-            );
+        $result = app(IssueStarter::class)->start($issue, $user, $this->issueBranchName($issue));
+        if (isset($result['error'])) {
+            return Response::error($result['error']);
         }
-        $startable = in_array($issue->workflowState?->type, self::STARTABLE, true);
-
-        $started = null;
-        if ($startable) {
-            $started = WorkflowState::query()
-                ->where('team_id', $issue->team_id)
-                ->where('type', 'started')
-                ->orderBy('position')
-                ->first();
-
-            if ($started === null) {
-                return Response::error("Team '{$issue->team?->key}' has no started state.");
-            }
-        }
-
-        $blocked = PackageGate::blockReason($issue, entersSprint: false, starts: $started !== null);
-        if ($blocked !== null) {
-            return Response::error($blocked);
-        }
-
-        DB::transaction(function () use ($issue, $started, $user): void {
-            // A stored branch is what GitHub links pull requests by; keep it.
-            if (trim((string) $issue->git_branch_name) === '') {
-                $issue->git_branch_name = $this->issueBranchName($issue);
-            }
-
-            if ($started === null) {
-                $issue->save();
-
-                return;
-            }
-
-            $recorder = app(IssueActivityRecorder::class);
-            $snapshot = $recorder->snapshot($issue);
-
-            $issue->workflow_state_id = $started->id;
-            $issue->assignee_user_id = $user->getAuthIdentifier();
-            $issue->started_at ??= now();
-            $issue->save();
-
-            $recorder->record(
-                $issue->fresh(['labels']),
-                $snapshot['before'],
-                $snapshot['labelIds'],
-                (int) $user->getAuthIdentifier(),
-            );
-        });
 
         $issue = Issue::query()->with($this->boardIssueRelations())->findOrFail($issue->getKey());
         $row = $this->boardIssueRow($issue);
@@ -117,7 +62,7 @@ class IssuesStart extends Tool
 
         return Response::json([
             'identifier' => $row['identifier'],
-            'changed' => $started !== null,
+            'changed' => $result['changed'],
             'state' => $row['state'],
             'assignee' => $row['assignee'],
             'branch' => $branch,

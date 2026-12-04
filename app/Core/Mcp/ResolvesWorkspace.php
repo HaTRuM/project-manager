@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Workspaces\Models\Workspace;
 use App\Modules\Workspaces\Models\WorkspaceMember;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Str;
 
 /**
  * Resolves the active workspace for an MCP tool call. Tools should call
@@ -76,7 +77,7 @@ trait ResolvesWorkspace
     }
 
     /**
-     * Resolve a user reference ("me" | numeric id | email) to a user id,
+     * Resolve a user reference ("me" | numeric id | email | agent name) to a user id,
      * restricted to members of the given workspace.
      *
      * Returns null when the reference is empty. Returns false when it points
@@ -94,7 +95,8 @@ trait ResolvesWorkspace
         $candidateId = match (true) {
             $value === 'me' => $currentUserId,
             is_numeric($value) => (int) $value,
-            default => (int) (User::query()->whereRaw('LOWER(email) = ?', [strtolower($value)])->value('id') ?? 0),
+            default => (int) (User::query()->whereRaw('LOWER(email) = ?', [strtolower($value)])->value('id')
+                ?? $this->agentIdByName($value, $workspace) ?? 0),
         };
 
         if ($candidateId <= 0) {
@@ -107,6 +109,23 @@ trait ResolvesWorkspace
             ->exists();
 
         return $isMember ? $candidateId : false;
+    }
+
+    /**
+     * Agents are addressed by name ("Claude Code"): accents and case ignored,
+     * only agents of this workspace, and only an unambiguous match.
+     */
+    private function agentIdByName(string $name, Workspace $workspace): ?int
+    {
+        $norm = fn (string $v): string => Str::lower(Str::ascii(trim($v)));
+        $matches = User::query()
+            ->where('is_agent', true)
+            ->whereNull('disabled_at')
+            ->whereIn('id', WorkspaceMember::query()->where('workspace_id', $workspace->getKey())->select('user_id'))
+            ->get(['id', 'name'])
+            ->filter(fn (User $u): bool => $norm($u->name) === $norm($name));
+
+        return $matches->count() === 1 ? (int) $matches->first()->id : null;
     }
 
     /** Slugs the user may pass as workspace_slug, for error messages. */

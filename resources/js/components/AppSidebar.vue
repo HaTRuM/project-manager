@@ -32,6 +32,7 @@ import {
     UserCircle,
     Users,
     Waypoints,
+    Bot,
 } from 'lucide-vue-next';
 import {
     computed,
@@ -272,6 +273,7 @@ const staticPages: SearchItem[] = [
         href: '/workspace/members',
         kind: 'Page',
     },
+    { label: 'Equipo y agentes', href: '/agents', kind: 'Page' },
     { label: 'Papelera', href: '/trash', kind: 'Page' },
 ];
 const KIND_LABEL: Record<string, string> = {
@@ -686,6 +688,18 @@ const appVersionDate = import.meta.env.VITE_APP_VERSION_DATE || '';
                             <Link :href="'/views'">
                                 <Layers />
                                 <span>Vistas</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="currentPath === '/agents'"
+                            tooltip="Equipo y agentes"
+                        >
+                            <Link :href="'/agents'">
+                                <Bot />
+                                <span>Equipo y agentes</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

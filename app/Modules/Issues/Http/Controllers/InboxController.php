@@ -54,6 +54,7 @@ final class InboxController
             'snippet' => $e['snippet'],
             'count' => $e['count'],
             'unread' => $e['unread'],
+            'waiting_reply' => $e['waiting_reply'],
         ])->all();
 
         return Inertia::render('inbox/Index', [

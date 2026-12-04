@@ -30,7 +30,7 @@ final class InboxFeed
     private const LIMIT = 60;
 
     /** Lower = more telling when several changes come together. */
-    private const RANK = ['commented' => 0, 'assigned' => 1, 'status_changed' => 2, 'created' => 3, 'priority_changed' => 4];
+    private const RANK = ['question' => -1, 'commented' => 0, 'assigned' => 1, 'status_changed' => 2, 'created' => 3, 'priority_changed' => 4];
 
     /**
      * @return list<array{issue: Issue, occurred_at: Carbon, kind: string, actor: ?User, summary: string, snippet: ?string, count: int, unread: bool}>
@@ -71,8 +71,10 @@ final class InboxFeed
             ->limit(300)
             ->get()
             ->each(function (Comment $c) use ($events): void {
-                $events->push(['issue_id' => (int) $c->issue_id, 'at' => $c->created_at, 'kind' => 'commented',
-                    'actor' => $c->user, 'summary' => 'comentó', 'snippet' => $this->snippet((string) $c->body)]);
+                $events->push(['issue_id' => (int) $c->issue_id, 'at' => $c->created_at,
+                    'kind' => $c->is_question ? 'question' : 'commented',
+                    'actor' => $c->user, 'summary' => $c->is_question ? 'pregunta y espera tu respuesta' : 'comentó',
+                    'snippet' => $this->snippet((string) $c->body)]);
             });
 
         if ($events->isEmpty()) {
@@ -101,7 +103,7 @@ final class InboxFeed
                 $readAt = max($reads['all'] ?? null, $reads[$issueId] ?? null);
                 $unseen = $readAt === null ? $sorted->count() : $sorted->filter(fn (array $e) => $e['at']->gt($readAt))->count();
                 // A comment says more than "changed the description": prefer it as the snippet.
-                $comment = $sorted->firstWhere('kind', 'commented');
+                $comment = $sorted->first(fn (array $e) => in_array($e['kind'], ['question', 'commented'], true));
 
                 return [
                     'issue' => $issue,
@@ -112,6 +114,7 @@ final class InboxFeed
                     'snippet' => $latest['snippet'] ?? $comment['snippet'] ?? null,
                     'count' => $sorted->count(),
                     'unread' => $unseen > 0,
+                    'waiting_reply' => $issue->waiting_reply_since !== null,
                 ];
             })
             ->filter()
