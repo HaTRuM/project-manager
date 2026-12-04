@@ -61,6 +61,18 @@ describe('configuring the widget', function () {
         $this->actingAs($guest)->post('/projects/web-de-reservas/support', ['team_id' => $this->f['team']->id, 'allowed_origins' => 'https://a.test'])
             ->assertForbidden();
     });
+
+    it('never reveals the secret to a guest, nor burns the one-time reveal', function () {
+        $this->post('/projects/web-de-reservas/support', ['team_id' => $this->f['team']->id, 'allowed_origins' => 'https://a.test']);
+        $guest = addMember($this->f, 'guest');
+
+        $this->actingAs($guest)->get('/projects/web-de-reservas/support')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('can_manage', false)
+                ->where('widget.secret', null));
+
+        expect(SupportWidget::query()->sole()->secret_revealed)->toBeFalse();
+    });
 });
 
 describe('keeping the reporter informed', function () {
