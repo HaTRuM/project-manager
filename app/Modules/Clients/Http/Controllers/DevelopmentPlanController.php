@@ -6,6 +6,7 @@ namespace App\Modules\Clients\Http\Controllers;
 
 use App\Modules\Clients\Models\OfferPackage;
 use App\Modules\Clients\Support\DevelopmentPlan;
+use App\Modules\Clients\Support\OfferEditor;
 use App\Modules\Clients\Support\StaffAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,21 +39,13 @@ final class DevelopmentPlanController
     }
 
     /** Reorder: the full list of accepted package ids in the wanted order. */
-    public function reorder(Request $request): RedirectResponse
+    public function reorder(Request $request, OfferEditor $editor): RedirectResponse
     {
         $ws = StaffAccess::workspace();
         StaffAccess::ensureCanManage($ws);
         $ids = array_map('intval', (array) $request->validate(['package_ids' => ['required', 'array'], 'package_ids.*' => ['integer']])['package_ids']);
 
-        $owned = OfferPackage::query()->whereIn('id', $ids)
-            ->whereHas('offer', fn ($q) => $q->withoutGlobalScopes()->where('workspace_id', $ws->id))
-            ->pluck('id')->all();
-
-        foreach ($ids as $i => $id) {
-            if (in_array($id, $owned, true)) {
-                OfferPackage::query()->whereKey($id)->update(['dev_priority' => $i + 1]);
-            }
-        }
+        $editor->reorderPlan($ws, $ids);
 
         return back();
     }
