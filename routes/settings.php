@@ -35,8 +35,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('settings/developer/tokens', [PersonalTokenController::class, 'index'])
         ->name('settings.developer.tokens.index');
+    // Creating a personal token needs a recent password confirmation. The
+    // token forms call the API with fetch(), which gets a bare 423; they
+    // send the browser here, which confirms and comes back to the page.
+    Route::redirect('settings/developer/confirm-password', '/settings/developer')
+        ->middleware('password.confirm')
+        ->name('settings.developer.confirm-password');
     Route::post('settings/developer/tokens', [PersonalTokenController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware(['password.confirm', 'throttle:10,1'])
         ->name('settings.developer.tokens.store');
     Route::delete('settings/developer/tokens/{tokenId}', [PersonalTokenController::class, 'destroy'])
         ->name('settings.developer.tokens.destroy');

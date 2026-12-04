@@ -3,6 +3,7 @@ import { Check, Copy, KeyRound } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
+import { confirmPassword } from '@/routes/settings/developer';
 import { store } from '@/routes/settings/developer/tokens';
 
 const props = defineProps<{ endpoint: string }>();
@@ -104,6 +105,18 @@ function csrfToken(): string {
     );
 }
 
+/**
+ * Creating a token needs a recent password confirmation. The API answers
+ * 423 until then: send the browser to confirm it and back to this page.
+ */
+function confirmPasswordFirst() {
+    toast.info('Confirma tu contraseña para crear el token.');
+    window.setTimeout(
+        () => window.location.assign(confirmPassword().url),
+        1200,
+    );
+}
+
 async function generateToken() {
     if (generating.value) {
         return;
@@ -125,6 +138,12 @@ async function generateToken() {
                 name: `Asistente: ${selected.value.who}`,
             }),
         });
+
+        if (res.status === 423) {
+            confirmPasswordFirst();
+
+            return;
+        }
 
         if (res.status === 429) {
             toast.error(
