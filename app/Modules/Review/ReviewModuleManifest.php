@@ -6,12 +6,12 @@ namespace App\Modules\Review;
 
 use App\Core\Contracts\ModuleManifest;
 use App\Core\Contracts\ProvidesMcpTools;
+use App\Modules\Review\Mcp\Tools\DecisionsRecord;
 use App\Modules\Review\Mcp\Tools\IssuesSubmit;
+use App\Modules\Review\Mcp\Tools\MetricsGet;
 use App\Modules\Review\Mcp\Tools\ReviewsDecide;
 use App\Modules\Review\Mcp\Tools\ReviewsList;
 use App\Modules\Review\Mcp\Tools\VariantsCreate;
-use App\Modules\Review\Mcp\Tools\DecisionsRecord;
-use App\Modules\Review\Mcp\Tools\MetricsGet;
 
 final class ReviewModuleManifest implements ModuleManifest, ProvidesMcpTools
 {

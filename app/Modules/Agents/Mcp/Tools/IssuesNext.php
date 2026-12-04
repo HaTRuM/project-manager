@@ -10,6 +10,8 @@ use App\Modules\Issues\Mcp\Tools\PresentsBoardIssues;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Projects\Models\Project;
+use App\Modules\Review\Models\Delivery;
+use App\Modules\Review\Support\Criteria;
 use App\Modules\Workspaces\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -25,7 +27,8 @@ use Laravel\Mcp\Server\Tool;
     .'atomically, so two callers never get the same issue (one identity = one worker; run several agents '
     .'as several identities). Returns the issue, its description and plan, the workspace and project '
     .'instructions for agents, recent comments, the git branch and a Spanish `summary`. `mode` is '
-    .'resume | claimed | empty. When stuck, ask with issues-ask; when done, move it with issues-transition.'
+    .'resume | claimed | empty. It includes the acceptance criteria and the feedback of a returned delivery. '
+    .'When stuck, ask with issues-ask; when done, hand it in with issues-submit (not issues-transition).'
 )]
 class IssuesNext extends Tool
 {
@@ -102,6 +105,12 @@ class IssuesNext extends Tool
                 'project' => $project ? ['slug' => $project->slug, 'name' => $project->name] : null,
                 'url' => url('/issues/'.$identifier),
             ],
+            'acceptance_criteria' => Criteria::of($issue),
+            'appetite' => $issue->appetite,
+            'last_review' => ($last = Delivery::query()->where('issue_id', $issue->id)->where('status', Delivery::RETURNED)->latest('id')->first())
+                ? ['returned_by' => $last->decider?->name, 'feedback' => $last->feedback, 'at' => $last->decided_at?->toIso8601String()]
+                : null,
+            'when_done' => 'Entrega con issues-submit (resumen, enlace de prueba y evidencia por criterio); no la marques como hecha tú.',
             'branch' => $branch,
             'plan' => $plan ? ['format' => $plan->format, 'version' => $plan->version, 'content' => mb_substr((string) $plan->content, 0, 20000)] : null,
             'instructions' => [

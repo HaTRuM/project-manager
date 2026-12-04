@@ -49,6 +49,7 @@ type Agent = {
     webhook_url: string | null;
     working: QueueIssue[];
     waiting: QueueIssue[];
+    in_review: QueueIssue[];
     queued: QueueIssue[];
 };
 
@@ -529,6 +530,11 @@ function lastSeen(iso: string | null): string {
                                         items: lane.waiting,
                                     },
                                     {
+                                        key: 'in_review',
+                                        title: 'Entregado, por revisar',
+                                        items: lane.in_review,
+                                    },
+                                    {
                                         key: 'working',
                                         title: 'En curso',
                                         items: lane.working,
@@ -567,9 +573,11 @@ function lastSeen(iso: string | null): string {
                                         :class="
                                             group.key === 'waiting'
                                                 ? 'border-brand/40'
-                                                : group.key === 'working'
-                                                  ? 'border-amber-400/40'
-                                                  : 'border-border'
+                                                : group.key === 'in_review'
+                                                  ? 'border-emerald-500/40'
+                                                  : group.key === 'working'
+                                                    ? 'border-amber-400/40'
+                                                    : 'border-border'
                                         "
                                     >
                                         <div
@@ -605,6 +613,7 @@ function lastSeen(iso: string | null): string {
                             <p
                                 v-if="
                                     !lane.waiting.length &&
+                                    !lane.in_review.length &&
                                     !lane.working.length &&
                                     !lane.queued.length
                                 "
@@ -637,7 +646,7 @@ function lastSeen(iso: string | null): string {
                         :readonly="!can_manage"
                         rows="8"
                         class="mt-3 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-[13px]"
-                        placeholder="Ej.: Trabaja en una rama por tarea y abre PR contra master. Antes de cambiar la base de datos, pregunta con issues-ask. Responde en español."
+                        placeholder="Ej.: Trabaja en una rama por tarea y abre PR contra master. Si dudas, pregunta con issues-ask. Al terminar, entrega con issues-submit: enlace para probarlo, evidencia por criterio y capturas o vídeo. Responde en español."
                         data-test="agents-instructions"
                     />
                     <div v-if="can_manage" class="mt-2 flex justify-end">

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Review\Http\Controllers;
 
-use App\Models\User;
 use App\Modules\Clients\Support\Toast;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Issues\Models\Issue;

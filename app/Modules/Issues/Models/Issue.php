@@ -12,6 +12,8 @@ use App\Modules\Integrations\Github\Models\GithubLink;
 use App\Modules\Issues\Enums\IssuePriority;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Projects\Models\ProjectMilestone;
+use App\Modules\Review\Models\Delivery;
+use App\Modules\Review\Models\IssueCriterion;
 use App\Modules\Teams\Models\Label;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
@@ -159,12 +161,12 @@ class Issue extends Model
 
     public function criteria(): HasMany
     {
-        return $this->hasMany(\App\Modules\Review\Models\IssueCriterion::class)->orderBy('position')->orderBy('id');
+        return $this->hasMany(IssueCriterion::class)->orderBy('position')->orderBy('id');
     }
 
     public function deliveries(): HasMany
     {
-        return $this->hasMany(\App\Modules\Review\Models\Delivery::class)->orderBy('id');
+        return $this->hasMany(Delivery::class)->orderBy('id');
     }
 
     public function resources(): HasMany

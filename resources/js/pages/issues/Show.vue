@@ -36,6 +36,8 @@ import StatusPicker from '@/components/repo/issues/StatusPicker.vue';
 import SupportTicketPanel from '@/components/repo/issues/SupportTicketPanel.vue';
 import type { SupportTicketInfo } from '@/components/repo/issues/SupportTicketPanel.vue';
 import StatusIcon from '@/components/repo/StatusIcon.vue';
+import type { IssueReview } from '@/components/review/IntentPanel.vue';
+import IntentPanel from '@/components/review/IntentPanel.vue';
 import {
     Dialog,
     DialogClose,
@@ -246,6 +248,7 @@ const props = defineProps<{
     available_github_sources?: AvailableGithubSource[];
     activities?: Activity[];
     relations?: Relations;
+    review?: IssueReview;
 }>();
 
 type FeedItem =
@@ -708,6 +711,12 @@ function fmtBytes(bytes: number | null): string {
                             placeholder="Explica al cliente qué es y en qué punto está…"
                         />
                     </section>
+
+                    <IntentPanel
+                        v-if="review"
+                        :identifier="issue.identifier"
+                        :review="review"
+                    />
 
                     <!-- Plan (uploaded by Claude via MCP) -->
                     <section class="mt-10">

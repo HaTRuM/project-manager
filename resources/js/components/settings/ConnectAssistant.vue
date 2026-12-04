@@ -173,6 +173,8 @@ const usageGuide = `Cómo trabajar con AIMS
 - Las tareas se llaman CLAVE-N (por ejemplo DEV-42). Si no sabes la clave, pasa \`query\` con palabras del título. Si hay varias coincidencias, pregúntame cuál; no elijas tú.
 - Los sprints se identifican por equipo y número. Si no digo cuál, usa el sprint actual.
 - Para empezar una tarea usa \`issues-start\`; para cambiarla de estado, \`issues-transition\`.
+- Al crear una tarea di qué se quiere conseguir y sus criterios de aceptación (\`acceptance_criteria\`): cómo sabremos que está bien. Para dudar entre opciones, en vez de debatir, crea versiones con \`variants-create\` y las comparo funcionando.
+- Lo que está en «Para decidir» (preguntas, entregas y versiones por comparar) lo puedes ver con \`reviews-list\`; aprobar, devolver (\`reviews-decide\`) o elegir una versión (\`decisions-record\`) solo cuando yo te lo diga. Las métricas de calidad están en \`metrics-get\`.
 - Clientes, ofertas y plan de desarrollo: \`clients-list\`, \`offers-list\`, \`offers-get\`, \`plan-get\`.
 - Para dar de alta o cambiar un cliente o lead: \`clients-create\` y \`clients-update\` (estado lead, cliente o archivado; vínculo a proyectos y equipos). Mira antes \`clients-list\` para no duplicar.
 - Puedes gestionar todo lo que hago en la web: proyectos, hitos, sprints, equipos, etiquetas, ofertas y paquetes, vistas y miembros (herramientas \`projects-*\`, \`cycles-*\`, \`teams-*\`, \`offers-*\`, \`views-*\`, \`workspace-*\`).

@@ -19,6 +19,7 @@ use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Models\IssueActivity;
 use App\Modules\Issues\Models\IssueRelation;
 use App\Modules\Projects\Models\Project;
+use App\Modules\Review\Support\IssueReviewPresenter;
 use App\Modules\Teams\Models\Label;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
@@ -146,7 +147,10 @@ final class IssueDetailController
         ];
         $latestPlanContent = ($plan !== null && ! $planTooLarge) ? $plan->content : null;
 
+        $review = IssueReviewPresenter::for($issue, $workspace);
+
         return Inertia::render('issues/Show', [
+            'review' => $review,
             'team' => [
                 'id' => $team->id,
                 'name' => $team->name,
