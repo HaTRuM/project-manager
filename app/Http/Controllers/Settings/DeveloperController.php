@@ -44,9 +44,16 @@ final class DeveloperController
                 // Personal tokens have their own section; they are not a connected client.
                 ->whereNotIn('t.client_id', $this->personalTokens->clientIds())
                 ->where('t.revoked', false)
+                // Access tokens last an hour; a client stays connected while
+                // its refresh token can still renew them.
                 ->where(function ($q) {
                     $q->whereNull('t.expires_at')
-                        ->orWhere('t.expires_at', '>', now());
+                        ->orWhere('t.expires_at', '>', now())
+                        ->orWhereExists(fn ($r) => $r->selectRaw('1')
+                            ->from('oauth_refresh_tokens as r')
+                            ->whereColumn('r.access_token_id', 't.id')
+                            ->where('r.revoked', false)
+                            ->where('r.expires_at', '>', now()));
                 })
                 ->orderByDesc('t.created_at')
                 ->get([

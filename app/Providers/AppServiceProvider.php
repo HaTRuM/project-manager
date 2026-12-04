@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Listeners\CaptureMcpClientMetadata;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -51,6 +52,13 @@ class AppServiceProvider extends ServiceProvider
             'mcp:use' => 'Operate aims via Model Context Protocol',
         ]);
         Passport::setDefaultScope(['mcp']);
+
+        // OAuth clients (Claude, ChatGPT) get short-lived access tokens and
+        // renew them with the refresh token. Personal tokens keep Passport's
+        // one-year default: they are created by hand, list their expiry in
+        // Settings > Developer and can be revoked there.
+        Passport::tokensExpireIn(CarbonInterval::hour());
+        Passport::refreshTokensExpireIn(CarbonInterval::days(30));
 
         // Use the consent screen the laravel/mcp package ships with —
         // it already styles the OAuth approval UI for MCP flows. Without
