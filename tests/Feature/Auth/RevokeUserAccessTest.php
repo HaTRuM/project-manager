@@ -73,6 +73,9 @@ it('signs out other sessions and revokes tokens on password change, keeping the 
 
     $current = session()->getId();
 
+    // AuthenticateSession must not sign out the browser that made the change.
+    $this->get(route('profile.edit'))->assertOk();
+
     expect(DB::table('sessions')->where('id', 'other-device-session-id-000000000000000')->exists())->toBeFalse()
         ->and(DB::table('sessions')->where('id', 'someone-elses-session-id-0000000000000')->exists())->toBeTrue()
         ->and(DB::table('sessions')->where('id', $current)->value('user_id'))->toBe($user->id)
