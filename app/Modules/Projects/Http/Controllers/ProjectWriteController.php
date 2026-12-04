@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Projects\Http\Controllers;
 
 use App\Models\User;
-use App\Modules\Issues\Models\Issue;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Projects\Models\ProjectActivity;
 use App\Modules\Projects\Models\ProjectMember;
 use App\Modules\Projects\Models\ProjectMilestone;
 use App\Modules\Projects\Support\ProjectActivityRecorder;
+use App\Modules\Projects\Support\ProjectTrash;
 use App\Modules\Teams\Models\Label;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Workspaces\Models\Workspace;
@@ -19,7 +19,6 @@ use App\Modules\Workspaces\Support\WorkspaceRole;
 use App\Support\Palette;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -37,6 +36,7 @@ final class ProjectWriteController
 {
     public function __construct(
         private readonly ProjectActivityRecorder $recorder,
+        private readonly ProjectTrash $trash,
     ) {}
 
     public function store(Request $request): RedirectResponse
@@ -236,31 +236,7 @@ final class ProjectWriteController
     {
         WorkspaceRole::ensureEditor($this->workspace(), 'Los invitados no pueden mover proyectos a la papelera.');
         $project = $this->resolveProject($slug);
-        $now = now();
-        $actorId = request()->user()?->getKey();
-
-        DB::transaction(function () use ($project, $now, $actorId): void {
-            Issue::query()
-                ->where('project_id', $project->id)
-                ->whereNull('deleted_at')
-                ->update(['deleted_at' => $now]);
-
-            ProjectMilestone::query()
-                ->where('project_id', $project->id)
-                ->whereNull('deleted_at')
-                ->update(['deleted_at' => $now]);
-
-            ProjectActivity::create([
-                'project_id' => $project->id,
-                'actor_user_id' => $actorId,
-                'kind' => 'trashed',
-                'payload' => null,
-                'occurred_at' => $now,
-            ]);
-
-            $project->deleted_at = $now;
-            $project->save();
-        });
+        $this->trash->trash($project, request()->user()?->getKey());
 
         return redirect()->route('projects.index');
     }
@@ -274,36 +250,7 @@ final class ProjectWriteController
             return redirect()->route('projects.show', ['slug' => $slug]);
         }
 
-        $deletedAt = Carbon::parse($project->deleted_at);
-        // Match the cascade we did at delete-time. ±1 second tolerance covers
-        // the (tiny) window where update() and save() may differ by ms.
-        $from = $deletedAt->copy()->subSecond();
-        $to = $deletedAt->copy()->addSecond();
-
-        $actorId = request()->user()?->getKey();
-        DB::transaction(function () use ($project, $from, $to, $actorId): void {
-            Issue::query()
-                ->withoutGlobalScopes()
-                ->where('project_id', $project->id)
-                ->whereBetween('deleted_at', [$from, $to])
-                ->update(['deleted_at' => null]);
-
-            ProjectMilestone::query()
-                ->where('project_id', $project->id)
-                ->whereBetween('deleted_at', [$from, $to])
-                ->update(['deleted_at' => null]);
-
-            ProjectActivity::create([
-                'project_id' => $project->id,
-                'actor_user_id' => $actorId,
-                'kind' => 'restored',
-                'payload' => null,
-                'occurred_at' => now(),
-            ]);
-
-            $project->deleted_at = null;
-            $project->save();
-        });
+        $this->trash->restore($project, request()->user()?->getKey());
 
         return redirect()->route('projects.show', ['slug' => $slug]);
     }
@@ -319,7 +266,7 @@ final class ProjectWriteController
             throw new NotFoundHttpException('Project is not in the trash.');
         }
 
-        $project->forceDelete();
+        $this->trash->forceDelete($project);
 
         return redirect()->route('trash.index');
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Projects\Models\Project;
+use App\Modules\Projects\Models\ProjectMilestone;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -96,4 +97,14 @@ it('soft-deletes an issue of the workspace and 404s on another workspace issue',
         ->assertRedirect(route('issues.index', ['team' => 'ENG']));
     // withoutGlobalScopes() also drops the SoftDeletes scope, so inspect deleted_at.
     expect(Issue::withoutGlobalScopes()->find($this->issue->id)->deleted_at)->not->toBeNull();
+});
+
+it('restores the milestones trashed together with the project', function () {
+    $milestone = ProjectMilestone::query()->create(['project_id' => $this->project->id, 'name' => 'MVP', 'sort_order' => 1]);
+
+    ($this->as)()->delete(route('projects.destroy', ['slug' => $this->project->slug]));
+    expect(ProjectMilestone::withTrashed()->find($milestone->id)->deleted_at)->not->toBeNull();
+
+    ($this->as)()->post(route('projects.restore', ['slug' => $this->project->slug]));
+    expect(ProjectMilestone::withTrashed()->find($milestone->id)->deleted_at)->toBeNull();
 });
