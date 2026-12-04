@@ -33,7 +33,10 @@ final class GithubWebhookHandler
         $secret = (string) config('services.github_app.webhook_secret', '');
         $body = (string) $request->getContent();
 
-        $signatureOk = $this->github->verifyWebhook($signature, $body, $secret);
+        // Verify before anything else: unsigned traffic is never stored.
+        if (! $this->github->verifyWebhook($signature, $body, $secret)) {
+            return ['handled' => false, 'event' => $event, 'reason' => 'invalid signature'];
+        }
 
         // Synthesise a delivery_id when GitHub doesn't send one (testing,
         // proxies). Real GitHub deliveries always provide a UUID here.
@@ -44,13 +47,11 @@ final class GithubWebhookHandler
         /** @var array<string,mixed> $payload */
         $payload = json_decode($body, true) ?: [];
 
-        // Always persist the delivery, even if the signature fails — that
-        // way we have an audit trail of suspicious traffic. Derivation
-        // only runs on signature_ok.
-        $this->ingester->ingest($deliveryId, $event, $payload, $signatureOk);
-
-        if (! $signatureOk) {
-            return ['handled' => false, 'event' => $event, 'reason' => 'invalid signature'];
+        // Dedupe on X-GitHub-Delivery before any side effect: a re-delivery
+        // (GitHub retries, manual "Redeliver", replays) is acknowledged
+        // without running the handlers again.
+        if ($this->ingester->ingest($deliveryId, $event, $payload) === null) {
+            return ['handled' => true, 'event' => $event, 'reason' => 'duplicate delivery'];
         }
 
         // Side-effect handlers we still run beyond derivation: lifecycle

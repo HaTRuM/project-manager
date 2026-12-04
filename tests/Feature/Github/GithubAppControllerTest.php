@@ -239,6 +239,34 @@ describe('GithubAppController::webhook signature verification', function () {
         );
 
         $response->assertStatus(401);
+        $this->assertDatabaseCount('github_webhook_events', 0);
+    });
+
+    it('runs the handlers once for a re-delivered event', function () {
+        config()->set('services.github_app.webhook_secret', 'secret');
+        $install = GithubInstallation::factory()->create([
+            'workspace_id' => $this->workspace->id,
+            'installation_id' => '99002',
+        ]);
+
+        $body = json_encode(['action' => 'suspend', 'installation' => ['id' => 99002]]);
+        $send = fn () => $this->call('POST', route('github-app.webhook'), [], [], [], [
+            'HTTP_X-Hub-Signature-256' => 'sha256='.hash_hmac('sha256', $body, 'secret'),
+            'HTTP_X-GitHub-Event' => 'installation',
+            'HTTP_X-GitHub-Delivery' => 'delivery-1',
+            'CONTENT_TYPE' => 'application/json',
+        ], $body);
+
+        $send()->assertOk();
+        expect($install->fresh()->suspended_at)->not->toBeNull();
+
+        // Unsuspended meanwhile: a replay of the old delivery must not
+        // suspend it again.
+        $install->refresh()->forceFill(['suspended_at' => null])->save();
+        $send()->assertOk();
+
+        expect($install->fresh()->suspended_at)->toBeNull();
+        $this->assertDatabaseCount('github_webhook_events', 1);
     });
 
     it('accepts a valid HMAC signature and dispatches by event type', function () {

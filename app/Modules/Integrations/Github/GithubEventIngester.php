@@ -9,6 +9,7 @@ use App\Modules\Integrations\Github\Models\GithubInstallation;
 use App\Modules\Integrations\Github\Models\GithubPullRequest;
 use App\Modules\Integrations\Github\Models\GithubRepo;
 use App\Modules\Integrations\Github\Models\GithubWebhookEvent;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -35,9 +36,10 @@ final class GithubEventIngester
     ) {}
 
     /**
-     * Persist the raw delivery and process it. Returns the row.
-     * Idempotent: a re-delivered event returns the existing row without
-     * re-processing.
+     * Persist the raw delivery and process it. Returns the new row, or
+     * null when this delivery_id was already recorded: a re-delivery is a
+     * no-op and the caller must not run any further side effects.
+     * Callers verify the signature first; unsigned traffic never lands here.
      *
      * @param  array<string,mixed>  $payload
      */
@@ -45,13 +47,9 @@ final class GithubEventIngester
         string $deliveryId,
         string $eventType,
         array $payload,
-        bool $signatureOk,
-    ): GithubWebhookEvent {
-        $existing = GithubWebhookEvent::query()
-            ->where('delivery_id', $deliveryId)
-            ->first();
-        if ($existing !== null) {
-            return $existing;
+    ): ?GithubWebhookEvent {
+        if (GithubWebhookEvent::query()->where('delivery_id', $deliveryId)->exists()) {
+            return null;
         }
 
         $installationExternalId = isset($payload['installation']['id'])
@@ -63,28 +61,31 @@ final class GithubEventIngester
                 ->first()
             : null;
 
-        $event = GithubWebhookEvent::create([
-            'delivery_id' => $deliveryId,
-            'installation_id' => $installation?->id,
-            'installation_external_id' => $installationExternalId,
-            'event_type' => $eventType,
-            'action' => isset($payload['action']) && is_string($payload['action'])
-                ? mb_substr($payload['action'], 0, 64)
-                : null,
-            'repository_full_name' => isset($payload['repository']['full_name'])
-                ? (string) $payload['repository']['full_name']
-                : null,
-            'sender_login' => isset($payload['sender']['login'])
-                ? (string) $payload['sender']['login']
-                : null,
-            'signature_ok' => $signatureOk,
-            'payload' => $payload,
-            'received_at' => now(),
-        ]);
-
-        if ($signatureOk) {
-            $this->process($event);
+        try {
+            $event = GithubWebhookEvent::create([
+                'delivery_id' => $deliveryId,
+                'installation_id' => $installation?->id,
+                'installation_external_id' => $installationExternalId,
+                'event_type' => $eventType,
+                'action' => isset($payload['action']) && is_string($payload['action'])
+                    ? mb_substr($payload['action'], 0, 64)
+                    : null,
+                'repository_full_name' => isset($payload['repository']['full_name'])
+                    ? (string) $payload['repository']['full_name']
+                    : null,
+                'sender_login' => isset($payload['sender']['login'])
+                    ? (string) $payload['sender']['login']
+                    : null,
+                'signature_ok' => true,
+                'payload' => $payload,
+                'received_at' => now(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // A concurrent re-delivery won the insert.
+            return null;
         }
+
+        $this->process($event);
 
         return $event;
     }
