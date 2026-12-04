@@ -371,12 +371,12 @@ function lastSeen(iso: string | null): string {
 
                 <!-- One lane per teammate -->
                 <div
-                    class="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:-mx-6 md:scroll-px-6 md:px-6"
+                    class="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] md:items-start md:overflow-visible md:px-0 md:pb-0"
                 >
                     <section
                         v-for="lane in lanes"
                         :key="lane.id"
-                        class="flex w-[300px] shrink-0 snap-start flex-col rounded-xl border bg-card"
+                        class="flex w-[300px] min-w-0 shrink-0 snap-start flex-col rounded-xl border bg-card md:w-auto"
                         :class="
                             lane.waiting.length
                                 ? 'border-brand/50 shadow-[0_0_0_1px_var(--color-brand)]/20'
@@ -612,7 +612,7 @@ function lastSeen(iso: string | null): string {
                             >
                                 {{
                                     lane.is_agent
-                                        ? 'Libre. Asígnale una tarea y la cogerá con issues-next.'
+                                        ? 'Libre. Asígnale una tarea y la cogerá al pedir trabajo.'
                                         : 'Sin tareas abiertas.'
                                 }}
                             </p>
