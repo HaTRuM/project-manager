@@ -45,6 +45,8 @@ class Issue extends Model
         'assignee_user_id',
         'creator_user_id',
         'estimate',
+        'appetite',
+        'variant_label',
         'due_date',
         'started_at',
         'completed_at',
@@ -58,6 +60,7 @@ class Issue extends Model
         'due_date' => 'date',
         'started_at' => 'datetime',
         'waiting_reply_since' => 'datetime',
+        'in_review_since' => 'datetime',
         'completed_at' => 'datetime',
         'canceled_at' => 'datetime',
         'archived_at' => 'datetime',
@@ -152,6 +155,16 @@ class Issue extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(Attachment::class);
+    }
+
+    public function criteria(): HasMany
+    {
+        return $this->hasMany(\App\Modules\Review\Models\IssueCriterion::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(\App\Modules\Review\Models\Delivery::class)->orderBy('id');
     }
 
     public function resources(): HasMany

@@ -35,6 +35,7 @@ final class AgentQueue
         return $this->base($workspace, $userId)
             ->whereHas('workflowState', fn ($q) => $q->where('type', 'started'))
             ->whereNull('waiting_reply_since')
+            ->whereNull('in_review_since')
             ->with(['team:id,key,color', 'workflowState'])
             ->orderByRaw('CASE WHEN priority = 0 THEN 9 ELSE priority END')
             ->orderBy('started_at')
@@ -51,12 +52,23 @@ final class AgentQueue
             ->get();
     }
 
+    /** @return Collection<int, Issue> handed in, waiting for a human review */
+    public function inReview(Workspace $workspace, int $userId): Collection
+    {
+        return $this->base($workspace, $userId)
+            ->whereNotNull('in_review_since')
+            ->with(['team:id,key,color', 'workflowState'])
+            ->orderBy('in_review_since')
+            ->get();
+    }
+
     /** @return Collection<int, Issue> not started yet, in pick-up order */
     public function queued(Workspace $workspace, int $userId): Collection
     {
         return $this->base($workspace, $userId)
             ->whereHas('workflowState', fn ($q) => $q->whereIn('type', IssueStarter::STARTABLE))
             ->whereNull('waiting_reply_since')
+            ->whereNull('in_review_since')
             ->with(['team:id,key,color', 'workflowState'])
             ->orderByRaw('CASE WHEN priority = 0 THEN 9 ELSE priority END')
             ->orderBy('sort_order')
