@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Issues\Mcp\Tools;
 
 use App\Core\Mcp\ResolvesWorkspace;
-use App\Modules\Issues\Models\Comment;
-use App\Modules\Issues\Models\Issue;
+use App\Modules\Issues\Support\InboxFeed;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -14,9 +13,9 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
 #[Description(
-    'Personal inbox for the authenticated user: latest assignments, '
-    .'updates on issues they created, and comments by others on issues '
-    .'they\'re involved with.'
+    'Personal inbox: what OTHER people and agents did on issues the caller created, is assigned to, '
+    .'commented on or follows — one entry per issue with `what` happened (Spanish), the actor, a comment '
+    .'snippet, how many changes and whether it is unread. The caller\'s own changes never appear.'
 )]
 class InboxList extends Tool
 {
@@ -33,62 +32,24 @@ class InboxList extends Tool
             return Response::error('Unauthenticated.');
         }
 
-        $entries = collect();
+        $feed = collect(app(InboxFeed::class)->for(auth()->user(), $workspace))->map(fn (array $e): array => [
+            'identifier' => $e['issue']->identifier(),
+            'title' => $e['issue']->title,
+            'state' => $e['issue']->workflowState?->name,
+            'actor' => $e['actor']?->name,
+            'what' => $e['summary'],
+            'snippet' => $e['snippet'],
+            'changes' => $e['count'],
+            'unread' => $e['unread'],
+            'occurred_at' => $e['occurred_at']->toIso8601String(),
+        ])->take(30)->values()->all();
+        $unread = count(array_filter($feed, fn (array $e): bool => $e['unread']));
 
-        Issue::query()
-            ->where('workspace_id', $workspace->id)
-            ->where('assignee_user_id', $userId)
-            ->whereNull('archived_at')
-            ->with(['team:id,key,name', 'workflowState:id,name,type'])
-            ->orderByDesc('updated_at')
-            ->limit(30)
-            ->get()
-            ->each(function (Issue $i) use (&$entries) {
-                $entries->push([
-                    'kind' => 'assigned',
-                    'occurred_at' => $i->updated_at?->toIso8601String(),
-                    'identifier' => ($i->team?->key ?? '?').'-'.$i->number,
-                    'title' => $i->title,
-                    'state' => $i->workflowState?->name,
-                    'snippet' => null,
-                    'url' => '/issues/'.($i->team?->key ?? '?').'-'.$i->number,
-                ]);
-            });
-
-        Comment::query()
-            ->whereHas('issue', function ($q) use ($workspace, $userId) {
-                $q->where('workspace_id', $workspace->id)
-                    ->where(fn ($qq) => $qq->where('assignee_user_id', $userId)
-                        ->orWhere('creator_user_id', $userId));
-            })
-            ->where('user_id', '!=', $userId)
-            ->with(['user:id,name', 'issue.team:id,key'])
-            ->orderByDesc('created_at')
-            ->limit(30)
-            ->get()
-            ->each(function (Comment $c) use (&$entries) {
-                if ($c->issue === null) {
-                    return;
-                }
-                $entries->push([
-                    'kind' => 'commented',
-                    'occurred_at' => $c->created_at?->toIso8601String(),
-                    'identifier' => ($c->issue->team?->key ?? '?').'-'.$c->issue->number,
-                    'title' => $c->issue->title,
-                    'actor' => $c->user?->name,
-                    'snippet' => mb_substr(strip_tags((string) $c->body), 0, 200),
-                    'url' => '/issues/'.($c->issue->team?->key ?? '?').'-'.$c->issue->number,
-                ]);
-            });
-
-        $sorted = $entries
-            ->filter(fn ($e) => $e['occurred_at'] !== null)
-            ->sortByDesc('occurred_at')
-            ->values()
-            ->take(30)
-            ->all();
-
-        return Response::json(['count' => count($sorted), 'feed' => $sorted]);
+        return Response::json([
+            'summary' => $feed === [] ? 'Nada nuevo en la bandeja.' : "{$unread} sin leer de ".count($feed).' tareas con novedades.',
+            'count' => count($feed),
+            'feed' => $feed,
+        ]);
     }
 
     public function schema(JsonSchema $schema): array

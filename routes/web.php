@@ -14,6 +14,7 @@ Route::get('/', fn () => auth()->check()
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('dashboard', '/issues')->name('dashboard');
     Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index');
+    Route::post('inbox/read', [InboxController::class, 'markAllRead'])->name('inbox.read');
     Route::get('/plans/{plan}/raw', PlanRawController::class)->name('plans.raw');
     Route::get('files/{kind}/{resource}', ResourceFileController::class)
         ->whereIn('kind', ['issue', 'project', 'cycle'])
