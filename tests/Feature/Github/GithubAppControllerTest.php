@@ -9,6 +9,7 @@ use App\Modules\Teams\Models\WorkflowState;
 use App\Modules\Workspaces\Models\WorkspaceMember;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
     $fix = makeWorkspaceFixture();
@@ -207,6 +208,29 @@ describe('GithubAppController::reconcile', function () {
         expect(GithubInstallation::query()->where('installation_id', '1')->value('workspace_id'))->toBe($this->workspace->id);
         expect(GithubInstallation::query()->where('installation_id', '2')->exists())->toBeFalse();
         expect(GithubInstallation::query()->where('installation_id', '3')->value('account_login'))->toBe('old');
+    });
+});
+
+describe('GithubIntegrationSettingsController::show', function () {
+    it("never shows another workspace's repo for a team with the same key", function () {
+        $other = makeWorkspaceFixture();
+        $other['team']->forceFill(['github_repo_full_name' => 'victim/secret-repo'])->save();
+
+        $this->actingAs($this->user)
+            ->withSession(['current_workspace_id' => $this->workspace->id])
+            ->get('/workspace/github')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('teams.0.key', 'ENG')
+                ->where('teams.0.repo_full_name', null));
+
+        $this->team->forceFill(['github_repo_full_name' => 'mine/repo'])->save();
+
+        $this->actingAs($this->user)
+            ->withSession(['current_workspace_id' => $this->workspace->id])
+            ->get('/workspace/github')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('teams.0.repo_full_name', 'mine/repo'));
     });
 });
 
