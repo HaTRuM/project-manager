@@ -222,3 +222,15 @@ it('lets the client see a shared delivery and give a verdict that does not compl
         ->and($shown->fresh()->status)->toBe('submitted')
         ->and($issue->fresh()->in_review_since)->not->toBeNull();
 });
+
+it('hides variant subtasks from the client portal', function () {
+    $f = makeClientFixture();
+    $intent = $f['loose'];
+    $made = app(App\Modules\Review\Support\Variants::class)->create($intent, $f['user'], 2, [], null);
+    $variant = $made->first();
+
+    $this->actingAs($f['contact'])->get('/portal/tareas/'.$intent->identifier())->assertOk();
+    $this->actingAs($f['contact'])->get('/portal/tareas/'.$variant->identifier())->assertNotFound();
+    $this->actingAs($f['contact'])->get('/portal/proyectos/'.$f['project']->slug)->assertOk()
+        ->assertDontSee('variante A');
+});

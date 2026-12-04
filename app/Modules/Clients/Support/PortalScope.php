@@ -39,7 +39,9 @@ final class PortalScope
             ->where('workspace_id', self::client()->workspace_id)
             ->whereIn('project_id', self::projects()->select('id'))
             ->whereNull('archived_at')
-            ->whereNull('deleted_at');
+            ->whereNull('deleted_at')
+            // Variants are internal trials: the client sees the intent only.
+            ->whereNull('variant_label');
     }
 
     public static function issueByIdentifier(string $identifier): Issue
