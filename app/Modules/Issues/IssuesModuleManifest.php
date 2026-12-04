@@ -16,6 +16,7 @@ use App\Modules\Issues\Mcp\Tools\IssuesDelete;
 use App\Modules\Issues\Mcp\Tools\IssuesGet;
 use App\Modules\Issues\Mcp\Tools\IssuesLink;
 use App\Modules\Issues\Mcp\Tools\IssuesList;
+use App\Modules\Issues\Mcp\Tools\IssuesResources;
 use App\Modules\Issues\Mcp\Tools\IssuesStart;
 use App\Modules\Issues\Mcp\Tools\IssuesTransition;
 use App\Modules\Issues\Mcp\Tools\IssuesUpdate;
@@ -82,6 +83,7 @@ final class IssuesModuleManifest implements ModuleManifest, ProvidesMcpTools
             IssuesDelete::class,
             IssuesComment::class,
             IssuesLink::class,
+            IssuesResources::class,
             LabelsList::class,
             LabelsEnsure::class,
         ];

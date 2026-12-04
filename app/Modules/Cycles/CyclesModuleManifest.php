@@ -6,9 +6,12 @@ namespace App\Modules\Cycles;
 
 use App\Core\Contracts\ModuleManifest;
 use App\Core\Contracts\ProvidesMcpTools;
+use App\Modules\Cycles\Mcp\Tools\CyclesClose;
 use App\Modules\Cycles\Mcp\Tools\CyclesCreate;
 use App\Modules\Cycles\Mcp\Tools\CyclesGet;
 use App\Modules\Cycles\Mcp\Tools\CyclesList;
+use App\Modules\Cycles\Mcp\Tools\CyclesResources;
+use App\Modules\Cycles\Mcp\Tools\CyclesUpdate;
 
 final class CyclesModuleManifest implements ModuleManifest, ProvidesMcpTools
 {
@@ -60,6 +63,9 @@ final class CyclesModuleManifest implements ModuleManifest, ProvidesMcpTools
             CyclesList::class,
             CyclesGet::class,
             CyclesCreate::class,
+            CyclesUpdate::class,
+            CyclesClose::class,
+            CyclesResources::class,
         ];
     }
 }

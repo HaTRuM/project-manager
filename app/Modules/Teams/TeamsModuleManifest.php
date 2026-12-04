@@ -6,8 +6,12 @@ namespace App\Modules\Teams;
 
 use App\Core\Contracts\ModuleManifest;
 use App\Core\Contracts\ProvidesMcpTools;
+use App\Modules\Teams\Mcp\Tools\LabelsDelete;
+use App\Modules\Teams\Mcp\Tools\LabelsUpdate;
 use App\Modules\Teams\Mcp\Tools\TeamsCreate;
 use App\Modules\Teams\Mcp\Tools\TeamsList;
+use App\Modules\Teams\Mcp\Tools\TeamsMembers;
+use App\Modules\Teams\Mcp\Tools\TeamsUpdate;
 
 final class TeamsModuleManifest implements ModuleManifest, ProvidesMcpTools
 {
@@ -61,6 +65,10 @@ final class TeamsModuleManifest implements ModuleManifest, ProvidesMcpTools
         return [
             TeamsCreate::class,
             TeamsList::class,
+            TeamsUpdate::class,
+            TeamsMembers::class,
+            LabelsUpdate::class,
+            LabelsDelete::class,
         ];
     }
 }

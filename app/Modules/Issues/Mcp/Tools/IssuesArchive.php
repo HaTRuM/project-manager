@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Issues\Mcp\Tools;
 
 use App\Core\Mcp\ResolvesWorkspace;
+use App\Modules\Issues\Support\IssueActivityRecorder;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -40,9 +42,16 @@ class IssuesArchive extends Tool
             return Response::error((string) $error);
         }
 
-        $issue->forceFill([
-            'archived_at' => ! empty($data['unarchive']) ? null : now(),
-        ])->save();
+        $archive = empty($data['unarchive']);
+        if (($issue->archived_at !== null) === $archive) {
+            return Response::error($this->issueIdentifier($issue).' ya está '.($archive ? 'archivada' : 'activa').'. No se ha cambiado nada.');
+        }
+
+        // Same trail as the web (IssueWriteController::archive/unarchive).
+        DB::transaction(function () use ($issue, $archive): void {
+            $issue->forceFill(['archived_at' => $archive ? now() : null])->save();
+            app(IssueActivityRecorder::class)->archived($issue, auth()->id(), $archive);
+        });
 
         $identifier = $this->issueIdentifier($issue);
         $archived = $issue->archived_at !== null;

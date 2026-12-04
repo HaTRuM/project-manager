@@ -6,7 +6,9 @@ namespace App\Modules\Views;
 
 use App\Core\Contracts\ModuleManifest;
 use App\Core\Contracts\ProvidesMcpTools;
+use App\Modules\Views\Mcp\Tools\ViewsDelete;
 use App\Modules\Views\Mcp\Tools\ViewsList;
+use App\Modules\Views\Mcp\Tools\ViewsSave;
 
 final class ViewsModuleManifest implements ModuleManifest, ProvidesMcpTools
 {
@@ -56,6 +58,8 @@ final class ViewsModuleManifest implements ModuleManifest, ProvidesMcpTools
     {
         return [
             ViewsList::class,
+            ViewsSave::class,
+            ViewsDelete::class,
         ];
     }
 }

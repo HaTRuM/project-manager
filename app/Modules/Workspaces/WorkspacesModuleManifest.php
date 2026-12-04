@@ -9,8 +9,11 @@ use App\Core\Contracts\ProvidesMcpTools;
 use App\Modules\Workspaces\Mcp\Tools\BoardOverview;
 use App\Modules\Workspaces\Mcp\Tools\Current;
 use App\Modules\Workspaces\Mcp\Tools\Search;
+use App\Modules\Workspaces\Mcp\Tools\WorkspaceInvite;
+use App\Modules\Workspaces\Mcp\Tools\WorkspaceRequests;
 use App\Modules\Workspaces\Mcp\Tools\WorkspacesCreate;
 use App\Modules\Workspaces\Mcp\Tools\WorkspacesList;
+use App\Modules\Workspaces\Mcp\Tools\WorkspaceUpdate;
 
 final class WorkspacesModuleManifest implements ModuleManifest, ProvidesMcpTools
 {
@@ -68,6 +71,9 @@ final class WorkspacesModuleManifest implements ModuleManifest, ProvidesMcpTools
             WorkspacesList::class,
             WorkspacesCreate::class,
             Search::class,
+            WorkspaceUpdate::class,
+            WorkspaceInvite::class,
+            WorkspaceRequests::class,
         ];
     }
 }
