@@ -63,7 +63,7 @@ function invite(row: UserSearchResult): void {
             <input
                 v-model="query"
                 type="text"
-                placeholder="Buscar usuario por nombre o correo…"
+                placeholder="Buscar miembros de tus espacios por nombre o correo…"
                 class="h-9 min-w-0 flex-1 rounded-md border border-border bg-card px-3 text-[13px] text-foreground placeholder:text-muted-foreground/60 focus:border-ring focus:ring-2 focus:ring-ring/30 focus:outline-none"
             />
         </div>
@@ -119,7 +119,9 @@ function invite(row: UserSearchResult): void {
             v-else-if="query.trim() && !loading"
             class="px-1 py-2 text-[12.5px] text-muted-foreground"
         >
-            Sin resultados para &ldquo;{{ query.trim() }}&rdquo;.
+            Sin resultados para &ldquo;{{ query.trim() }}&rdquo;. Aquí solo
+            aparecen miembros de tus otros espacios de trabajo; para invitar a
+            alguien más, usa &laquo;Invitar por correo&raquo;.
         </p>
 
         <!-- Invite error feedback -->
