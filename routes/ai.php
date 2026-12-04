@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Mcp\Servers\AimsServer;
+use App\Modules\Agents\Http\Middleware\TouchLastSeen;
 use App\Modules\Clients\Http\Middleware\DenyClientUsers;
 use Laravel\Mcp\Facades\Mcp;
 use Laravel\Passport\Http\Middleware\CheckTokenForAnyScope;
@@ -21,4 +22,5 @@ Mcp::web('/mcp', AimsServer::class)->middleware([
     CheckTokenForAnyScope::using('mcp', 'mcp:use'),
     'throttle:mcp',
     DenyClientUsers::class,
+    TouchLastSeen::class,
 ]);

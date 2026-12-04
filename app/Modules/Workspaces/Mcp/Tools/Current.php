@@ -71,6 +71,14 @@ class Current extends Tool
                 'description' => $t->description,
             ])->all(),
             'available_workspaces' => $available,
+            'you' => [
+                'name' => auth()->user()?->name,
+                'is_agent' => (bool) auth()->user()?->is_agent,
+                'hint' => auth()->user()?->is_agent
+                    ? 'Eres un agente: pide trabajo con issues-next, pregunta con issues-ask y sigue las instrucciones que te devuelve.'
+                    : null,
+            ],
+            'agent_instructions' => $workspace->agent_instructions,
         ]);
     }
 

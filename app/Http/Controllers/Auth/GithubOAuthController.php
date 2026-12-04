@@ -114,7 +114,7 @@ final class GithubOAuthController
         // Revoked accounts (client contacts, disabled_at) cannot sign in,
         // same as the password login. Checked before the 2FA hand-off: the
         // challenge logs in from login.id without asking again.
-        if ($user->disabled_at !== null) {
+        if ($user->disabled_at !== null || $user->isAgent()) {
             return redirect('/login')->withErrors([
                 'github' => 'Esta cuenta está desactivada.',
             ]);

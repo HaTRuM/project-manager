@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Modules\Agents\Models\AgentProfile;
 use App\Modules\Clients\Models\Client;
 use App\ValueObjects\TelegramUsername;
 use Database\Factories\UserFactory;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -34,6 +36,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'disabled_at' => 'datetime',
+            'is_agent' => 'boolean',
+            'last_seen_at' => 'datetime',
             'telegram_username' => TelegramUsername::class,
         ];
     }
@@ -51,5 +55,20 @@ class User extends Authenticatable
     public function isClient(): bool
     {
         return $this->client_id !== null;
+    }
+
+    /**
+     * AI agents (Claude Code, Grok…) are workspace members that work only
+     * through their own MCP token and never sign in to the web. Like
+     * client_id, is_agent is not mass-assignable: only AgentProvisioner sets it.
+     */
+    public function isAgent(): bool
+    {
+        return (bool) $this->is_agent;
+    }
+
+    public function agentProfile(): HasOne
+    {
+        return $this->hasOne(AgentProfile::class);
     }
 }

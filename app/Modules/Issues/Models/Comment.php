@@ -21,10 +21,12 @@ class Comment extends Model
         'body',
         'visibility',
         'edited_at',
+        'is_question',
     ];
 
     protected $casts = [
         'edited_at' => 'datetime',
+        'is_question' => 'boolean',
     ];
 
     public function issue(): BelongsTo
