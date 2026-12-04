@@ -678,7 +678,7 @@ function onIdentifierClick(e: MouseEvent, identifier: string): void {
                     <li v-for="issue in group.issues" :key="issue.id">
                         <Link
                             :href="`/issues/${issue.identifier}`"
-                            class="grid grid-cols-[auto_auto_64px_1fr_auto_auto_42px_24px] items-center gap-2 px-4 py-1.5 hover:bg-accent/40"
+                            class="grid grid-cols-[auto_auto_1fr_auto_24px] items-center gap-2 px-4 py-2.5 hover:bg-accent/40 md:grid-cols-[auto_56px_auto_1fr_auto_auto_auto_24px] md:py-1.5"
                         >
                             <PriorityIcon
                                 :priority="issue.priority"
@@ -686,7 +686,7 @@ function onIdentifierClick(e: MouseEvent, identifier: string): void {
                             />
 
                             <span
-                                class="font-mono text-[11px] text-muted-foreground tabular-nums"
+                                class="hidden font-mono text-[11px] text-muted-foreground tabular-nums md:inline"
                                 @click="
                                     onIdentifierClick($event, issue.identifier)
                                 "
@@ -700,41 +700,53 @@ function onIdentifierClick(e: MouseEvent, identifier: string): void {
                                 :size="14"
                             />
 
+                            <!-- Phones: the title wraps to two lines and carries
+                                 the key; identifier, labels and project have
+                                 their own columns from md up. -->
                             <span
-                                class="min-w-0 truncate text-[13px] text-foreground"
+                                class="line-clamp-2 min-w-0 text-[14px] leading-snug text-foreground md:line-clamp-none md:truncate md:text-[13px]"
+                                ><span
+                                    class="mr-1.5 font-mono text-[11px] text-muted-foreground md:hidden"
+                                    >{{ issue.identifier }}</span
                                 >{{ issue.title }}</span
                             >
 
                             <div
-                                v-if="issue.labels.length"
-                                class="hidden shrink-0 items-center gap-1 lg:flex"
+                                class="hidden shrink-0 items-center gap-1 md:flex"
                             >
-                                <LabelBadge
-                                    v-for="label in issue.labels.slice(0, 3)"
-                                    :key="label.id"
-                                    :name="label.name"
-                                    :color="label.color"
-                                />
                                 <span
-                                    v-if="issue.labels.length > 3"
-                                    class="text-[11px] text-muted-foreground"
-                                    >+{{ issue.labels.length - 3 }}</span
+                                    v-if="issue.labels.length"
+                                    class="hidden items-center gap-1 lg:flex"
                                 >
+                                    <LabelBadge
+                                        v-for="label in issue.labels.slice(
+                                            0,
+                                            3,
+                                        )"
+                                        :key="label.id"
+                                        :name="label.name"
+                                        :color="label.color"
+                                    />
+                                    <span
+                                        v-if="issue.labels.length > 3"
+                                        class="text-[11px] text-muted-foreground"
+                                        >+{{ issue.labels.length - 3 }}</span
+                                    >
+                                </span>
                             </div>
-                            <span v-else></span>
 
-                            <ProjectChip
-                                v-if="issue.project"
-                                :name="issue.project.name"
-                                :color="issue.project.color"
-                                :icon="issue.project.icon"
-                                :slug="issue.project.slug"
-                                class="hidden md:inline-flex"
-                            />
-                            <span v-else></span>
+                            <div class="hidden md:block">
+                                <ProjectChip
+                                    v-if="issue.project"
+                                    :name="issue.project.name"
+                                    :color="issue.project.color"
+                                    :icon="issue.project.icon"
+                                    :slug="issue.project.slug"
+                                />
+                            </div>
 
                             <span
-                                class="text-right text-[11px] text-muted-foreground tabular-nums"
+                                class="text-right text-[11px] whitespace-nowrap text-muted-foreground tabular-nums"
                             >
                                 {{ relativeTime(issue.updated_at) }}
                             </span>

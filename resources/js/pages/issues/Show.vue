@@ -15,7 +15,7 @@ import {
     Upload,
     X,
 } from 'lucide-vue-next';
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import Avatar from '@/components/repo/Avatar.vue';
 
@@ -337,7 +337,29 @@ const sectionCollapsed = ref<Record<string, boolean>>({
     relations: false,
 });
 
+// Below lg the rail does not fit beside the content: the same button opens
+// it as a drawer over the page instead of collapsing it.
+const mobileRailOpen = ref<boolean>(false);
+
+watch(
+    () => props.issue.identifier,
+    () => (mobileRailOpen.value = false),
+);
+
+function isNarrow(): boolean {
+    return (
+        typeof window !== 'undefined' &&
+        !window.matchMedia('(min-width: 1024px)').matches
+    );
+}
+
 function toggleRail() {
+    if (isNarrow()) {
+        mobileRailOpen.value = !mobileRailOpen.value;
+
+        return;
+    }
+
     railCollapsed.value = !railCollapsed.value;
     persistRailState();
 }
@@ -626,16 +648,8 @@ function fmtBytes(bytes: number | null): string {
             <button
                 type="button"
                 class="ml-auto rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-                :aria-label="
-                    railCollapsed
-                        ? 'Mostrar panel lateral'
-                        : 'Ocultar panel lateral'
-                "
-                :title="
-                    railCollapsed
-                        ? 'Mostrar panel lateral'
-                        : 'Ocultar panel lateral'
-                "
+                aria-label="Mostrar u ocultar propiedades"
+                title="Propiedades"
                 @click="toggleRail"
             >
                 <component
@@ -658,7 +672,7 @@ function fmtBytes(bytes: number | null): string {
 
         <div class="flex min-h-0 flex-1">
             <div class="flex min-w-0 flex-1 flex-col overflow-y-auto">
-                <div class="mx-auto w-full max-w-3xl px-8 py-8">
+                <div class="mx-auto w-full max-w-3xl px-4 py-5 md:px-8 md:py-8">
                     <InlineTitleEditor
                         :identifier="issue.identifier"
                         :title="issue.title"
@@ -817,9 +831,20 @@ function fmtBytes(bytes: number | null): string {
                 </div>
             </div>
 
+            <div
+                v-if="mobileRailOpen"
+                class="fixed inset-0 z-40 bg-black/40 lg:hidden"
+                aria-hidden="true"
+                @click="mobileRailOpen = false"
+            />
             <aside
-                v-if="!railCollapsed"
-                class="hidden w-[300px] shrink-0 overflow-y-auto border-l border-border bg-background/40 px-3 py-3 lg:block"
+                v-if="!railCollapsed || mobileRailOpen"
+                class="w-[300px] shrink-0 overflow-y-auto border-l border-border px-3 py-3"
+                :class="
+                    mobileRailOpen
+                        ? 'fixed inset-y-0 right-0 z-50 block w-[88vw] max-w-[340px] bg-background shadow-2xl lg:static lg:w-[300px] lg:max-w-none lg:bg-background/40 lg:shadow-none'
+                        : 'hidden bg-background/40 lg:block'
+                "
             >
                 <div class="space-y-2">
                     <SupportTicketPanel
