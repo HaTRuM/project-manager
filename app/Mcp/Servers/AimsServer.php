@@ -26,13 +26,13 @@ use Laravel\Mcp\Server\Tool;
     "Operate an AIMS issue tracker from natural language.\n\n".
     'ORIENT BEFORE ANY WRITE: call `current`. With several workspaces pass `workspace_slug` on '.
     "every call, or the first membership is used.\n\n".
-    'Kebab-case tools: current, workspaces-list, workspaces-create (a NEW board), issues-list, '.
-    'issues-create, issues-update, issues-get, issues-link, projects-list, cycles-create, inbox-list, '.
-    "labels-ensure, search, graphs-schema, graphs-attach, graphs-map, graphs-impact.\n\n".
+    'Kebab-case tools: current, workspaces-list, issues-list, issues-create, issues-link, projects-list, '.
+    'cycles-create, inbox-list, search. Everything the web does has a tool per area: issues-*, projects-*, '.
+    "cycles-*, teams-*, labels-*, clients-*, offers-*, views-*, workspace-*, graphs-* (graphs-attach).\n\n".
     'Issues are TEAMKEY-N (LAM-275), or pass `query` with title words. Cycles are (team_key, '.
     "number); 'me' is the caller.\n\n".
     'Voice: briefing first; clients-list, offers-list, offers-get, plan-get; read `summary` aloud. '.
-    "issues-delete needs confirm.\n\n".
+    "Destructive or outward (email) tools preview first and act only with confirm: true.\n\n".
     'Interfaces use board-overview, board-issues, board-issue; pick up work with issues-start.'."\n\n".
     'DOCUMENT EVERY PROJECT, MILESTONE AND ISSUE THE SAME WAY: HTML plan with Mermaid and Chart.js, '.
     'labels, acceptance criteria, code graph (planned before coding, implemented after). See '.

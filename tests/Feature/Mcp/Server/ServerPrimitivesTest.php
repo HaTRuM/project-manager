@@ -143,3 +143,20 @@ it('declares arguments on every prompt', function (string $promptClass, array $r
     [BreakdownEpic::class, ['project_slug']],
     [WriteIssue::class, ['request']],
 ]);
+
+it('exposes a write tool for every area an agent manages', function () {
+    $names = aimsServerContext()->tools()->map(fn ($tool): string => $tool->name())->all();
+
+    foreach ([
+        'clients-create', 'clients-update', 'clients-invite', 'clients-revoke-contact',
+        'offers-create', 'offers-update', 'offers-packages-add', 'offers-packages-update', 'offers-packages-remove',
+        'offers-packages-add-sprint', 'offers-send', 'plan-reorder',
+        'projects-trash', 'projects-restore', 'projects-delete', 'milestones-update', 'projects-members',
+        'projects-labels', 'projects-resources', 'backlog-reorder', 'initiatives-update', 'initiatives-projects',
+        'cycles-update', 'cycles-close', 'cycles-resources', 'issues-resources', 'teams-update', 'teams-members',
+        'labels-update', 'labels-delete', 'workspace-invite', 'workspace-requests', 'workspace-update',
+        'views-save', 'views-delete',
+    ] as $tool) {
+        expect($names)->toContain($tool);
+    }
+});

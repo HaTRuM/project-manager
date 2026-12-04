@@ -175,7 +175,8 @@ const usageGuide = `Cómo trabajar con AIMS
 - Para empezar una tarea usa \`issues-start\`; para cambiarla de estado, \`issues-transition\`.
 - Clientes, ofertas y plan de desarrollo: \`clients-list\`, \`offers-list\`, \`offers-get\`, \`plan-get\`.
 - Para dar de alta o cambiar un cliente o lead: \`clients-create\` y \`clients-update\` (estado lead, cliente o archivado; vínculo a proyectos y equipos). Mira antes \`clients-list\` para no duplicar.
-- Antes de borrar algo pídeme confirmación siempre (\`issues-delete\` la exige).
+- Puedes gestionar todo lo que hago en la web: proyectos, hitos, sprints, equipos, etiquetas, ofertas y paquetes, vistas y miembros (herramientas \`projects-*\`, \`cycles-*\`, \`teams-*\`, \`offers-*\`, \`views-*\`, \`workspace-*\`).
+- Lo que borra o manda un email (enviar una oferta, invitar a alguien, cerrar un sprint) primero devuelve una vista previa: enséñamela y pídeme confirmación antes de repetirlo con \`confirm: true\`.
 - Respóndeme en español y de forma breve.`;
 
 const prompt = computed(() => {
