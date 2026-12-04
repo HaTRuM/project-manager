@@ -8,6 +8,8 @@ use App\Core\Contracts\ModuleManifest;
 use App\Core\Contracts\ProvidesMcpTools;
 use App\Modules\Initiatives\Mcp\Tools\InitiativesCreate;
 use App\Modules\Initiatives\Mcp\Tools\InitiativesList;
+use App\Modules\Initiatives\Mcp\Tools\InitiativesProjects;
+use App\Modules\Initiatives\Mcp\Tools\InitiativesUpdate;
 
 final class InitiativesModuleManifest implements ModuleManifest, ProvidesMcpTools
 {
@@ -58,6 +60,8 @@ final class InitiativesModuleManifest implements ModuleManifest, ProvidesMcpTool
         return [
             InitiativesList::class,
             InitiativesCreate::class,
+            InitiativesUpdate::class,
+            InitiativesProjects::class,
         ];
     }
 }

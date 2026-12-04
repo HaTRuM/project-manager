@@ -6,10 +6,18 @@ namespace App\Modules\Projects;
 
 use App\Core\Contracts\ModuleManifest;
 use App\Core\Contracts\ProvidesMcpTools;
+use App\Modules\Projects\Mcp\Tools\BacklogReorder;
+use App\Modules\Projects\Mcp\Tools\MilestonesUpdate;
 use App\Modules\Projects\Mcp\Tools\ProjectsAddMilestone;
 use App\Modules\Projects\Mcp\Tools\ProjectsCreate;
+use App\Modules\Projects\Mcp\Tools\ProjectsDelete;
 use App\Modules\Projects\Mcp\Tools\ProjectsGet;
+use App\Modules\Projects\Mcp\Tools\ProjectsLabels;
 use App\Modules\Projects\Mcp\Tools\ProjectsList;
+use App\Modules\Projects\Mcp\Tools\ProjectsMembers;
+use App\Modules\Projects\Mcp\Tools\ProjectsResources;
+use App\Modules\Projects\Mcp\Tools\ProjectsRestore;
+use App\Modules\Projects\Mcp\Tools\ProjectsTrash;
 use App\Modules\Projects\Mcp\Tools\ProjectsUpdate;
 
 final class ProjectsModuleManifest implements ModuleManifest, ProvidesMcpTools
@@ -64,6 +72,14 @@ final class ProjectsModuleManifest implements ModuleManifest, ProvidesMcpTools
             ProjectsCreate::class,
             ProjectsUpdate::class,
             ProjectsAddMilestone::class,
+            MilestonesUpdate::class,
+            ProjectsMembers::class,
+            ProjectsLabels::class,
+            ProjectsResources::class,
+            BacklogReorder::class,
+            ProjectsTrash::class,
+            ProjectsRestore::class,
+            ProjectsDelete::class,
         ];
     }
 }
