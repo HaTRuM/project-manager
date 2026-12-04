@@ -154,15 +154,13 @@ Create the GitHub App at <https://github.com/settings/apps/new>:
 
 - Webhook URL: `${APP_URL}/gh/webhook`
 - Webhook secret: same as `GITHUB_APP_WEBHOOK_SECRET`
-- Permissions: `Pull requests: read`, `Contents: read`, `Issues: read`, `Metadata: read`
+- Permissions: `Pull requests: read`, `Contents: read`, `Issues: read`, `Metadata: read`, `Organization members: read` (lets AIMS check that whoever connects an organization installation is an admin of that organization)
 - Subscribe to events: `Pull request`, `Push`, `Issues`
 - Download the private key and save to `storage/keys/github-app.pem`
 
-Map a repository to a workspace via env (one variable per workspace), e.g.:
+Map a repository to a team in the team's settings (GitHub repo field).
 
-```
-GITHUB_APP_REPO_LAM=your-org/your-repo
-```
+To connect an installation, the AIMS user must have linked their GitHub account (profile) and own the installation: the same GitHub user for a personal account, or an organization admin for an organization.
 
 Install the App on the configured repo using `GITHUB_APP_INSTALL_URL`. PRs and pushes that reference an issue key (e.g. `LAM-42` in title, branch, or commit message) will be auto-linked.
 
