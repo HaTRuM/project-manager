@@ -8,6 +8,7 @@ use App\Modules\Clients\Mcp\Tools\ClientsCreate;
 use App\Modules\Clients\Mcp\Tools\ClientsList;
 use App\Modules\Clients\Mcp\Tools\ClientsUpdate;
 use App\Modules\Clients\Models\Client;
+use App\Modules\Issues\Mcp\Tools\IssuesUpdate;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Teams\Models\Team;
 
@@ -172,4 +173,18 @@ it('clients-list shows status, contact and teams', function () {
 
     $row = collect(writeTool($this->f['user'], ClientsList::class, [])['clients'])->firstWhere('name', 'Clínica Ejemplo SL');
     expect($row)->toMatchArray(['status' => 'cliente', 'contact_name' => 'Dra. Mateo', 'teams' => ['JAN']]);
+});
+
+it('lets an agent write the client summary of an issue, and staff edit it on the web', function () {
+    $issue = $this->f['child'];
+
+    AimsServer::actingAs($this->f['user'])->tool(IssuesUpdate::class, [
+        'identifier' => $issue->identifier(), 'client_summary' => 'Formulario listo para probar.', 'skip_plan' => true,
+    ])->assertOk()->assertHasNoErrors();
+    expect($issue->fresh()->client_summary)->toBe('Formulario listo para probar.');
+
+    $this->actingAs($this->f['user'])
+        ->patch('/issues/'.$issue->identifier(), ['client_summary' => 'Cambiado desde la web.'])
+        ->assertRedirect();
+    expect($issue->fresh()->client_summary)->toBe('Cambiado desde la web.');
 });

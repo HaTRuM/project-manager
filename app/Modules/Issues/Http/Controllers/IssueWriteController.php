@@ -108,6 +108,7 @@ final class IssueWriteController
         $data = $request->validate([
             'title' => 'sometimes|required|string|max:500',
             'description' => 'sometimes|nullable|string',
+            'client_summary' => 'sometimes|nullable|string|max:20000',
             'workflow_state_id' => 'sometimes|integer|exists:workflow_states,id',
             'priority' => 'sometimes|integer|min:0|max:4',
             'assignee_user_id' => ['sometimes', 'nullable', 'integer', $scoped['assignee']],

@@ -30,7 +30,8 @@ final class PortalPresenter
         return [
             'identifier' => $issue->identifier(),
             'title' => $issue->title,
-            'description' => $issue->description,
+            // Only the summary written for the client; the description is internal.
+            'description' => $issue->client_summary,
             'state' => self::state($issue),
             'epic' => $issue->parent !== null ? [
                 'identifier' => $issue->parent->identifier(),

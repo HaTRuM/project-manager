@@ -57,6 +57,7 @@ class IssuesUpdate extends Tool
             'query' => 'nullable|string|max:255',
             'title' => 'sometimes|required|string|max:500',
             'description' => 'sometimes|nullable|string',
+            'client_summary' => 'sometimes|nullable|string|max:20000',
             'state' => 'sometimes|nullable|string|max:64',
             'priority' => 'sometimes|integer|min:0|max:4',
             'assignee' => 'sometimes|nullable|string|max:255',
@@ -99,6 +100,9 @@ class IssuesUpdate extends Tool
         $changes = [];
         if (array_key_exists('title', $data)) {
             $changes['title'] = $data['title'];
+        }
+        if (array_key_exists('client_summary', $data)) {
+            $changes['client_summary'] = $data['client_summary'];
         }
         if (array_key_exists('description', $data)) {
             $changes['description'] = $data['description'];
@@ -256,7 +260,11 @@ class IssuesUpdate extends Tool
             'identifier' => $schema->string()->description('Issue id (e.g. "LAM-275"). Omit it and pass `query` when you only know words of the title.'),
             'query' => $schema->string()->description('Words from the issue title (accents and case ignored); several matches return a list to choose from.'),
             'title' => $schema->string(),
-            'description' => $schema->string(),
+            'description' => $schema->string()->description('Internal markdown description. Never shown to the client.'),
+            'client_summary' => $schema->string()->description(
+                'Markdown shown to the client in their portal (only for issues of a client project): what it is and where it stands, '
+                .'in plain Spanish, no internal notes. The client sees nothing else of the issue but title and state. Null clears it.'
+            ),
             'state' => $schema->string()->description('State name to transition to.'),
             'priority' => $schema->integer(),
             'assignee' => $schema->string()->description(
