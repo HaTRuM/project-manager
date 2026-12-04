@@ -27,3 +27,20 @@ it('does not redirect the create-workspace POST', function () {
     $this->actingAs($user)->post(route('workspaces.store'), ['name' => 'Bootstrap'])
         ->assertRedirect(route('issues.index'));
 });
+
+it('lets a user with no workspace turn on two-factor authentication', function () {
+    $user = User::factory()->create(['email_verified_at' => now()]);
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->post('/user/two-factor-authentication')
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($user->fresh()->two_factor_secret)->not->toBeNull();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->get('/user/two-factor-qr-code')
+        ->assertOk();
+});

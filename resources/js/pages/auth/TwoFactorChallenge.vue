@@ -9,8 +9,14 @@ import {
     InputOTPGroup,
     InputOTPSlot,
 } from '@/components/ui/input-otp';
-import type { TwoFactorConfigContent } from '@/types';
 import { store } from '@/routes/two-factor/login';
+import type { TwoFactorConfigContent } from '@/types';
+
+// Declared before the computed/watchEffect below: watchEffect runs at once,
+// and reading these before their declaration threw and left the challenge
+// page blank, locking out anyone with 2FA on.
+const showRecoveryInput = ref<boolean>(false);
+const code = ref<string>('');
 
 const authConfigContent = computed<TwoFactorConfigContent>(() => {
     if (showRecoveryInput.value) {
@@ -37,15 +43,12 @@ watchEffect(() => {
     });
 });
 
-const showRecoveryInput = ref<boolean>(false);
-
 const toggleRecoveryMode = (clearErrors: () => void): void => {
     showRecoveryInput.value = !showRecoveryInput.value;
     clearErrors();
     code.value = '';
 };
 
-const code = ref<string>('');
 </script>
 
 <template>

@@ -26,7 +26,9 @@ final class RequireWorkspace
     /** @var list<string> */
     private const ALLOWED_PREFIXES = [
         'login', 'register', 'logout', 'forgot-password', 'reset-password',
-        'email', 'user/confirm-password', 'two-factor-challenge',
+        // `user` covers Fortify's account routes: confirm-password, password,
+        // two-factor-authentication, two-factor-qr-code, recovery codes…
+        'email', 'user', 'two-factor-challenge',
         'invite', 'invitations', 'onboarding', 'workspaces', 'gh', 'build', 'storage',
         'settings',
     ];
