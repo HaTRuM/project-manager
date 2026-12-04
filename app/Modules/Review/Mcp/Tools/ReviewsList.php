@@ -31,7 +31,8 @@ class ReviewsList extends Tool
 
         $rows = Delivery::query()
             ->where('status', Delivery::SUBMITTED)
-            ->whereHas('issue', fn ($q) => $q->where('workspace_id', $workspace->id))
+            ->whereHas('issue', fn ($q) => $q->where('workspace_id', $workspace->id)
+                ->whereHas('workflowState', fn ($s) => $s->whereNotIn('type', ['completed', 'canceled'])))
             ->with(['issue.team:id,key', 'submitter', 'media'])
             ->orderBy('created_at')
             ->limit(50)

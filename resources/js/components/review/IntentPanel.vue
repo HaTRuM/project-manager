@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { Bot, GitCompareArrows, Plus, Target, X } from 'lucide-vue-next';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import DeliveryCard from './DeliveryCard.vue';
 import type { Delivery } from './types';
@@ -34,9 +34,19 @@ const props = defineProps<{ identifier: string; review: IssueReview }>();
 
 // ----- Criteria: edited as a list, saved on blur/enter -----
 const lines = ref<string[]>([]);
+const listEl = ref<HTMLElement | null>(null);
+
+// Re-sync from the server unless someone is typing in the list: a save
+// coming back must not eat the line being written.
 watch(
     () => props.review.criteria,
-    (c) => (lines.value = c.map((x) => x.text)),
+    (c) => {
+        if (listEl.value?.contains(document.activeElement)) {
+            return;
+        }
+
+        lines.value = c.map((x) => x.text);
+    },
     { immediate: true },
 );
 
@@ -60,6 +70,10 @@ function saveCriteria() {
 
 function addLine() {
     lines.value.push('');
+    nextTick(() => {
+        const inputs = listEl.value?.querySelectorAll('input');
+        inputs?.[inputs.length - 1]?.focus();
+    });
 }
 
 function removeLine(i: number) {
@@ -148,7 +162,7 @@ const history = computed(() =>
             <div class="mb-1.5 text-[13px] font-medium">
                 ¿Cómo sabremos que está bien?
             </div>
-            <ul class="space-y-1.5">
+            <ul ref="listEl" class="space-y-1.5">
                 <li
                     v-for="(_, i) in lines"
                     :key="i"

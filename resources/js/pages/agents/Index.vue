@@ -131,7 +131,11 @@ function initials(name: string): string {
 
 // Share of the lane's load, for the little bar under each name.
 function loadBar(a: Agent) {
-    const total = a.working.length + a.queued.length + a.waiting.length;
+    const total =
+        a.working.length +
+        a.queued.length +
+        a.waiting.length +
+        a.in_review.length;
 
     return total === 0
         ? null

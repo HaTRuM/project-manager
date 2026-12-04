@@ -58,7 +58,8 @@ final class Metrics
             'median_hours_to_decision' => $hours->isNotEmpty() ? round($hours[intdiv($hours->count(), 2)], 1) : null,
             'reopened_after_done' => $reopened,
             'pending_review' => Delivery::query()->where('status', Delivery::SUBMITTED)
-                ->whereHas('issue', fn ($q) => $q->where('workspace_id', $workspace->id))->count(),
+                ->whereHas('issue', fn ($q) => $q->where('workspace_id', $workspace->id)
+                    ->whereHas('workflowState', fn ($s) => $s->whereNotIn('type', ['completed', 'canceled'])))->count(),
         ];
     }
 

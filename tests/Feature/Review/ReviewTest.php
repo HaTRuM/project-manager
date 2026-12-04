@@ -11,6 +11,7 @@ use App\Modules\Clients\Models\Client;
 use App\Modules\Issues\Mcp\Tools\IssuesCreate;
 use App\Modules\Issues\Mcp\Tools\IssuesUpdate;
 use App\Modules\Issues\Models\Issue;
+use App\Modules\Issues\Support\InboxFeed;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Review\Mcp\Tools\DecisionsRecord;
 use App\Modules\Review\Mcp\Tools\IssuesSubmit;
@@ -96,6 +97,8 @@ it('runs the loop: claim, submit with evidence, out of the queue, returned, back
         'identifier' => $this->id, 'summary' => 'Hecho', 'preview_url' => 'https://pr-1.example.com',
         'evidence' => [['criterion_id' => $c1['id'], 'met' => true, 'note' => 'test verde'], ['criterion' => 'funciona en ipad', 'met' => false]],
     ]);
+    $inbox = app(InboxFeed::class)->for($this->owner, $this->ws);
+    expect(collect($inbox)->pluck('issue.id'))->toContain($this->issue->id);
     expect($sub['summary'])->toContain('1 criterio(s) sin cumplir')
         ->and($sub['upload']['curl'])->toContain('/api/deliveries/')
         ->and($this->issue->fresh()->in_review_since)->not->toBeNull()
@@ -130,6 +133,9 @@ it('creates variants, compares and records the decision keeping the losers', fun
     $b = Issue::query()->where('parent_issue_id', $this->issue->id)->where('variant_label', 'B')->firstOrFail();
     expect($b->assignee_user_id)->toBe($grok->id)->and(Criteria::of($b))->toHaveCount(2);
     Queue::assertPushed(DeliverAgentWebhook::class, fn ($j) => $j->event === 'issue.assigned' && $j->agentId === $grok->id);
+
+    // The intent itself leaves Claude's queue: it gets its variant.
+    expect(rTool($this->agent, IssuesNext::class)['issue']['title'])->toEndWith('· variante A');
 
     // Variant B is delivered with a screenshot.
     $crit = array_column(Criteria::of($b), 'id');

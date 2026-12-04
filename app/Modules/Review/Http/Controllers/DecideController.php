@@ -50,7 +50,8 @@ final class DecideController
             })->values();
 
         $pending = Delivery::query()->where('status', Delivery::SUBMITTED)
-            ->whereHas('issue', fn ($q) => $q->where('workspace_id', $ws->id))
+            ->whereHas('issue', fn ($q) => $q->where('workspace_id', $ws->id)
+                ->whereHas('workflowState', fn ($s) => $s->whereNotIn('type', ['completed', 'canceled'])))
             ->with(['issue.team:id,key', 'issue.parent', 'submitter', 'media'])->orderBy('created_at')->get();
 
         // Variants are compared together, under their intent.

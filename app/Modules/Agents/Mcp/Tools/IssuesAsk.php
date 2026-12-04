@@ -5,14 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Agents\Mcp\Tools;
 
 use App\Core\Mcp\ResolvesWorkspace;
-use App\Models\User;
+use App\Modules\Agents\Support\WhoAnswers;
 use App\Modules\Issues\Mcp\Tools\ResolvesIssueRefs;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Issues\Models\Issue;
-use App\Modules\Issues\Models\IssueActivity;
-use App\Modules\Issues\Models\IssueSubscription;
-use App\Modules\Workspaces\Models\Workspace;
-use App\Modules\Workspaces\Models\WorkspaceMember;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -56,7 +52,7 @@ class IssuesAsk extends Tool
         $issue = Issue::query()->with('team:id,key')->findOrFail($issue->getKey());
         $user = auth()->user();
 
-        $notified = DB::transaction(function () use ($issue, $user, $data, $workspace): array {
+        $notified = DB::transaction(function () use ($issue, $user, $data): array {
             Comment::query()->create([
                 'issue_id' => $issue->id,
                 'user_id' => $user->getKey(),
@@ -66,12 +62,7 @@ class IssuesAsk extends Tool
             ]);
             $issue->forceFill(['waiting_reply_since' => now()])->saveQuietly();
 
-            $humans = $this->whoShouldAnswer($workspace, $issue, (int) $user->getKey());
-            foreach ($humans as $human) {
-                IssueSubscription::query()->firstOrCreate(['issue_id' => $issue->id, 'user_id' => $human->id]);
-            }
-
-            return $humans->pluck('name')->all();
+            return WhoAnswers::subscribe($issue, (int) $user->getKey());
         });
 
         $identifier = $issue->identifier();
@@ -83,37 +74,6 @@ class IssuesAsk extends Tool
             'summary' => "Pregunta enviada en {$identifier}".($notified !== [] ? ' a '.implode(', ', $notified) : '')
                 .'. Te devolveré esta tarea con issues-next cuando respondan; mientras, pide otra.',
         ]);
-    }
-
-    /** The human who assigned it; else the creator if human; else the workspace owners and admins. */
-    private function whoShouldAnswer(Workspace $workspace, Issue $issue, int $askerId)
-    {
-        $humanMember = fn (?int $id): ?User => $id === null || $id === $askerId ? null : User::query()
-            ->whereKey($id)
-            ->where('is_agent', false)
-            ->whereNull('client_id')
-            ->whereIn('id', WorkspaceMember::query()->where('workspace_id', $workspace->id)->select('user_id'))
-            ->first();
-
-        $assigner = IssueActivity::query()
-            ->where('issue_id', $issue->id)
-            ->where('kind', 'assigned')
-            ->orderByDesc('occurred_at')
-            ->get(['actor_user_id'])
-            ->map(fn ($a) => $humanMember($a->actor_user_id))
-            ->first(fn ($u) => $u !== null);
-        if ($assigner !== null) {
-            return collect([$assigner]);
-        }
-
-        if (($creator = $humanMember($issue->creator_user_id)) !== null) {
-            return collect([$creator]);
-        }
-
-        return User::query()
-            ->where('is_agent', false)
-            ->whereIn('id', WorkspaceMember::query()->where('workspace_id', $workspace->id)->whereIn('role', ['owner', 'admin'])->select('user_id'))
-            ->get();
     }
 
     public function schema(JsonSchema $schema): array

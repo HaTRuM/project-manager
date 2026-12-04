@@ -69,6 +69,8 @@ final class AgentQueue
             ->whereHas('workflowState', fn ($q) => $q->whereIn('type', IssueStarter::STARTABLE))
             ->whereNull('waiting_reply_since')
             ->whereNull('in_review_since')
+            // An intent being tried as variants is worked through them.
+            ->whereDoesntHave('children', fn ($q) => $q->whereNotNull('variant_label'))
             ->with(['team:id,key,color', 'workflowState'])
             ->orderByRaw('CASE WHEN priority = 0 THEN 9 ELSE priority END')
             ->orderBy('sort_order')

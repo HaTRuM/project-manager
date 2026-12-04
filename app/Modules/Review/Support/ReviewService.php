@@ -7,6 +7,7 @@ namespace App\Modules\Review\Support;
 use App\Models\User;
 use App\Modules\Agents\Jobs\DeliverAgentWebhook;
 use App\Modules\Agents\Support\AgentEvents;
+use App\Modules\Agents\Support\WhoAnswers;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\IssueActivityRecorder;
@@ -58,6 +59,15 @@ final class ReviewService
                 'status' => Delivery::SUBMITTED,
             ]);
             $issue->forceFill(['in_review_since' => now(), 'waiting_reply_since' => null])->saveQuietly();
+
+            // A visible trace, so the delivery reaches the inbox and Telegram
+            // of whoever has to review it.
+            $met = collect($normalised)->where('met', true)->count();
+            $this->comment($issue, $by, "📦 Entregado para revisar: {$summary}"
+                .($previewUrl ? "\n\nProbarlo: {$previewUrl}" : '')
+                .($normalised !== [] ? "\n\nCriterios cumplidos: {$met} de ".count($normalised).'.' : '')
+                ."\n\nSe aprueba o devuelve en «Para decidir».");
+            WhoAnswers::subscribe($issue, $by->id);
 
             return $delivery;
         });
