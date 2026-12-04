@@ -293,7 +293,7 @@ function scopeDeltaSign(burndown: NonNullable<Burndown>): string {
                             class="rounded-lg border border-border/60 bg-card/40"
                         >
                             <header
-                                class="flex items-center justify-between gap-3 px-4 py-3"
+                                class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-3"
                             >
                                 <Link
                                     :href="`/cycles/${row.cycle.number}?team=${teamKey}`"
@@ -303,7 +303,7 @@ function scopeDeltaSign(burndown: NonNullable<Burndown>): string {
                                         class="size-3.5 fill-muted-foreground/80 text-muted-foreground/80"
                                     />
                                     <span
-                                        class="text-[14px] font-medium text-foreground"
+                                        class="text-[14px] font-medium whitespace-nowrap text-foreground"
                                     >
                                         {{
                                             row.cycle.name ||
@@ -364,17 +364,22 @@ function scopeDeltaSign(burndown: NonNullable<Burndown>): string {
                                                     row.cycle.of_capacity
                                                 }}%</span
                                             >
-                                            de la capacidad
+                                            <span class="hidden sm:inline">
+                                                de la capacidad</span
+                                            >
                                         </span>
                                     </div>
                                     <span
-                                        class="text-[12.5px] text-muted-foreground"
+                                        class="text-[12.5px] whitespace-nowrap text-muted-foreground"
                                     >
                                         <span
                                             class="font-medium text-foreground"
                                             >{{ row.cycle.scope }}</span
                                         >
-                                        de alcance
+                                        <span class="hidden sm:inline">
+                                            de alcance</span
+                                        >
+                                        <span class="sm:hidden"> tareas</span>
                                     </span>
                                     <button
                                         type="button"
@@ -388,7 +393,7 @@ function scopeDeltaSign(burndown: NonNullable<Burndown>): string {
                             <!-- Burndown chart for the current cycle -->
                             <div
                                 v-if="row.cycle.burndown"
-                                class="grid grid-cols-[1fr_180px] gap-6 border-t border-border/40 px-4 pt-4 pb-5"
+                                class="grid grid-cols-1 gap-6 border-t border-border/40 px-4 pt-4 pb-5 sm:grid-cols-[1fr_180px]"
                             >
                                 <BurndownChart :burndown="row.cycle.burndown" />
                                 <ul
