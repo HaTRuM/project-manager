@@ -164,13 +164,15 @@ function points(rows: Row[]): number {
                         <Layers class="size-4 text-primary" />
                         <Link
                             :href="`/issues/${epic.identifier}`"
-                            class="font-mono text-[12px] text-muted-foreground hover:underline"
+                            class="shrink-0 font-mono text-[12px] whitespace-nowrap text-muted-foreground hover:underline"
                             >{{ epic.identifier }}</Link
                         >
-                        <span class="text-[13.5px] font-medium">{{
-                            epic.title
-                        }}</span>
-                        <span class="ml-auto text-[12px] text-muted-foreground"
+                        <span
+                            class="min-w-0 flex-1 text-[13.5px] font-medium"
+                            >{{ epic.title }}</span
+                        >
+                        <span
+                            class="ml-auto shrink-0 text-[12px] whitespace-nowrap text-muted-foreground"
                             >{{ epic.children.length }} tareas ·
                             {{ points(epic.children) }} pts</span
                         >
@@ -190,7 +192,10 @@ function points(rows: Row[]): number {
                             <GripVertical
                                 class="size-3.5 cursor-grab text-muted-foreground"
                             />
-                            <PriorityIcon :priority="row.priority" />
+                            <PriorityIcon
+                                :priority="row.priority"
+                                class="hidden sm:block"
+                            />
                             <StatusIcon
                                 :type="row.state?.type"
                                 :color="row.state?.color"
@@ -198,17 +203,19 @@ function points(rows: Row[]): number {
                             />
                             <Link
                                 :href="`/issues/${row.identifier}`"
-                                class="font-mono text-[12px] text-muted-foreground hover:underline"
+                                class="shrink-0 font-mono text-[12px] whitespace-nowrap text-muted-foreground hover:underline"
                                 >{{ row.identifier }}</Link
                             >
-                            <span class="truncate">{{ row.title }}</span>
+                            <span class="min-w-0 flex-1 truncate">{{
+                                row.title
+                            }}</span>
                             <span
                                 v-if="row.estimate"
-                                class="ml-auto text-[12px] text-muted-foreground tabular-nums"
+                                class="hidden shrink-0 text-[12px] whitespace-nowrap text-muted-foreground tabular-nums sm:inline"
                                 >{{ row.estimate }} pts</span
                             >
                             <select
-                                class="rounded border border-input bg-transparent px-1.5 py-0.5 text-[12px]"
+                                class="shrink-0 rounded border border-input bg-transparent px-1.5 py-0.5 text-[12px]"
                                 :class="{ 'ml-auto': !row.estimate }"
                                 :value="row.cycle?.id ?? ''"
                                 :aria-label="`Sprint de ${row.identifier}`"
@@ -251,7 +258,10 @@ function points(rows: Row[]): number {
                         <GripVertical
                             class="size-3.5 cursor-grab text-muted-foreground"
                         />
-                        <PriorityIcon :priority="row.priority" />
+                        <PriorityIcon
+                            :priority="row.priority"
+                            class="hidden sm:block"
+                        />
                         <StatusIcon
                             :type="row.state?.type"
                             :color="row.state?.color"
@@ -259,17 +269,19 @@ function points(rows: Row[]): number {
                         />
                         <Link
                             :href="`/issues/${row.identifier}`"
-                            class="font-mono text-[12px] text-muted-foreground hover:underline"
+                            class="shrink-0 font-mono text-[12px] whitespace-nowrap text-muted-foreground hover:underline"
                             >{{ row.identifier }}</Link
                         >
-                        <span class="truncate">{{ row.title }}</span>
+                        <span class="min-w-0 flex-1 truncate">{{
+                            row.title
+                        }}</span>
                         <span
                             v-if="row.estimate"
-                            class="ml-auto text-[12px] text-muted-foreground tabular-nums"
+                            class="hidden shrink-0 text-[12px] whitespace-nowrap text-muted-foreground tabular-nums sm:inline"
                             >{{ row.estimate }} pts</span
                         >
                         <select
-                            class="rounded border border-input bg-transparent px-1.5 py-0.5 text-[12px]"
+                            class="shrink-0 rounded border border-input bg-transparent px-1.5 py-0.5 text-[12px]"
                             :class="{ 'ml-auto': !row.estimate }"
                             :value="row.cycle?.id ?? ''"
                             :aria-label="`Sprint de ${row.identifier}`"

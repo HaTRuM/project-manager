@@ -1267,7 +1267,9 @@ watch(
         <div
             class="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4"
         >
-            <nav class="flex items-center gap-1 py-2 text-[12.5px]">
+            <nav
+                class="-mx-4 flex min-w-0 items-center gap-1 overflow-x-auto px-4 py-2 text-[12.5px] whitespace-nowrap"
+            >
                 <Link
                     :href="tabHref('overview')"
                     :class="[
