@@ -17,6 +17,9 @@ createInertiaApp({
                 return null;
             case name.startsWith('auth/'):
             case name === 'portal/AcceptInvitation':
+            // Onboarding passes title/description layout props, which only
+            // AuthLayout renders; inside AppLayout the form ran edge to edge.
+            case name === 'workspace/Onboarding':
                 return AuthLayout;
             case name.startsWith('portal/'):
                 return PortalLayout;

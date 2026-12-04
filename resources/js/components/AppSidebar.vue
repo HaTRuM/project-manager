@@ -393,7 +393,9 @@ function logout() {
     <Sidebar collapsible="icon" variant="inset">
         <SidebarHeader>
             <SidebarMenu>
-                <SidebarMenuItem class="flex items-center gap-1">
+                <SidebarMenuItem
+                    class="flex items-center gap-1 group-data-[collapsible=icon]:flex-col"
+                >
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
                             <SidebarMenuButton
@@ -530,7 +532,9 @@ function logout() {
                         </DropdownMenuContent>
                     </DropdownMenu>
 
-                    <div class="ml-auto flex items-center gap-0.5">
+                    <div
+                        class="ml-auto flex items-center gap-0.5 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:flex-col"
+                    >
                         <InvitationsBell />
                         <button
                             type="button"
@@ -588,7 +592,7 @@ function logout() {
             <SidebarGroup class="px-2 py-0">
                 <button
                     type="button"
-                    class="flex w-full items-center gap-1 px-2 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase transition-colors hover:text-foreground"
+                    class="flex w-full items-center gap-1 px-2 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase transition-colors group-data-[collapsible=icon]:hidden hover:text-foreground"
                     @click="workspaceOpen = !workspaceOpen"
                 >
                     <ChevronRight

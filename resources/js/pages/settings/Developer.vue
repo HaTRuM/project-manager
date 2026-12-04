@@ -13,6 +13,10 @@ import { toast } from 'vue-sonner';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 
+const ConnectAssistant = defineAsyncComponent(
+    () => import('@/components/settings/ConnectAssistant.vue'),
+);
+
 const PersonalTokens = defineAsyncComponent(
     () => import('@/components/settings/PersonalTokens.vue'),
 );
@@ -103,6 +107,10 @@ function dedupeAll() {
     );
 }
 
+// Re-mounts the token list when the assistant panel mints a token, so it
+// shows up there without a reload.
+const tokensKey = ref(0);
+
 const copied = ref<string | null>(null);
 function copy(value: string, label: string) {
     if (typeof navigator === 'undefined' || !navigator.clipboard) {
@@ -137,10 +145,22 @@ const claudeCodeCli = `claude mcp add --transport http aims ${props.mcp.endpoint
     <h1 class="sr-only">Ajustes de desarrollo</h1>
 
     <div class="flex flex-col space-y-8">
+        <div class="space-y-4">
+            <Heading
+                variant="small"
+                title="Conectar un asistente (MCP)"
+                description="Conecta Claude, ChatGPT, Grok u otro asistente a tu espacio de trabajo de AIMS mediante Model Context Protocol. Elige el asistente, sigue los pasos y copia el prompt con las instrucciones."
+            />
+            <ConnectAssistant
+                :endpoint="mcp.endpoint"
+                @token-created="tokensKey++"
+            />
+        </div>
+
         <Heading
             variant="small"
-            title="Conectar Claude (MCP)"
-            description="Conecta Claude Desktop y Claude Code a tu espacio de trabajo de AIMS mediante Model Context Protocol. El agente puede listar tareas, crear proyectos, gestionar sprints… todo lo que puedes hacer desde la interfaz."
+            title="Claude Desktop y Claude Code"
+            description="Detalles de la conexión por OAuth y dispositivos que ya tienen acceso."
         />
 
         <!-- Status banner -->
@@ -490,7 +510,7 @@ const claudeCodeCli = `claude mcp add --transport http aims ${props.mcp.endpoint
                 title="Tokens personales"
                 description="Genera un token para conectar Herdr o cualquier cliente MCP que no pueda usar OAuth."
             />
-            <PersonalTokens />
+            <PersonalTokens :key="tokensKey" />
         </div>
 
         <p class="text-[11.5px] text-muted-foreground">
