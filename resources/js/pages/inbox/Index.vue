@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
+    ArrowLeft,
     Bell,
     Check,
     CheckCheck,
@@ -246,7 +247,11 @@ const grouped = computed(() => {
 
     <div class="flex h-full flex-1 overflow-hidden">
         <!-- LEFT: feed list -->
-        <aside class="flex w-[400px] shrink-0 flex-col border-r border-border">
+        <!-- Phones: list or preview, one at a time; md up: side by side. -->
+        <aside
+            class="w-full shrink-0 flex-col border-border md:flex md:w-[400px] md:border-r"
+            :class="preview ? 'hidden' : 'flex'"
+        >
             <header
                 class="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5"
             >
@@ -328,7 +333,9 @@ const grouped = computed(() => {
                         title="Marcar todo como leído (próximamente)"
                     >
                         <CheckCheck class="size-3.5" />
-                        Marcar todo como leído
+                        <span class="hidden whitespace-nowrap sm:inline"
+                            >Marcar todo como leído</span
+                        >
                     </button>
                 </div>
             </header>
@@ -472,7 +479,7 @@ const grouped = computed(() => {
         <!-- MIDDLE: preview body or empty state -->
         <div
             v-if="!preview"
-            class="flex min-w-0 flex-1 items-center justify-center text-muted-foreground"
+            class="hidden min-w-0 flex-1 items-center justify-center text-muted-foreground md:flex"
         >
             <div class="text-center">
                 <div
@@ -493,6 +500,14 @@ const grouped = computed(() => {
                 <nav
                     class="flex min-w-0 items-center gap-2 text-[12.5px] text-muted-foreground"
                 >
+                    <button
+                        type="button"
+                        class="-ml-1 shrink-0 rounded-md p-1 hover:bg-accent hover:text-foreground md:hidden"
+                        aria-label="Volver a la bandeja"
+                        @click="clearPreview"
+                    >
+                        <ArrowLeft class="size-4" />
+                    </button>
                     <Link
                         v-if="preview.project"
                         :href="`/projects/${preview.project.slug}`"

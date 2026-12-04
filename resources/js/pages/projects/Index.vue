@@ -722,13 +722,13 @@ const activeFilterCount = computed<number>(() => {
         <div v-else class="flex-1 overflow-y-auto">
             <!-- Column header row -->
             <div
-                class="sticky top-0 z-10 grid grid-cols-[1fr_120px_64px_180px_110px_70px_80px] items-center gap-4 border-b border-border bg-background px-4 py-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
+                class="sticky top-0 z-10 grid grid-cols-[1fr_auto_auto] items-center gap-4 border-b border-border bg-background px-4 py-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase md:grid-cols-[1fr_120px_64px_180px_110px_70px_80px]"
             >
                 <span>Nombre</span>
-                <span>Salud</span>
-                <span></span>
-                <span>Responsable</span>
-                <span>Fecha objetivo</span>
+                <span class="hidden md:inline">Salud</span>
+                <span class="hidden md:inline"></span>
+                <span class="hidden md:inline">Responsable</span>
+                <span class="hidden md:inline">Fecha objetivo</span>
                 <span class="text-right">Tareas</span>
                 <span class="text-right">Estado</span>
             </div>
@@ -768,7 +768,7 @@ const activeFilterCount = computed<number>(() => {
                     >
                         <Link
                             :href="`/projects/${project.slug}`"
-                            class="grid grid-cols-[1fr_120px_64px_180px_110px_70px_80px] items-center gap-4 px-4 py-2 hover:bg-accent/40"
+                            class="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-4 py-2 hover:bg-accent/40 md:grid-cols-[1fr_120px_64px_180px_110px_70px_80px]"
                         >
                             <div class="flex min-w-0 items-center gap-2.5">
                                 <ProjectIcon
@@ -783,7 +783,7 @@ const activeFilterCount = computed<number>(() => {
                             </div>
 
                             <span
-                                class="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground"
+                                class="hidden items-center gap-1.5 text-[12px] text-muted-foreground md:inline-flex"
                             >
                                 <span
                                     class="size-1.5 rounded-full bg-zinc-500"
@@ -791,11 +791,11 @@ const activeFilterCount = computed<number>(() => {
                                 Sin actualizaciones
                             </span>
 
-                            <span></span>
+                            <span class="hidden md:block"></span>
 
                             <div
                                 v-if="project.lead"
-                                class="flex min-w-0 items-center gap-2 text-[12.5px]"
+                                class="hidden min-w-0 items-center gap-2 text-[12.5px] md:flex"
                             >
                                 <Avatar
                                     :name="project.lead.name"
@@ -808,7 +808,7 @@ const activeFilterCount = computed<number>(() => {
                             </div>
                             <div
                                 v-else
-                                class="flex items-center gap-2 text-[12px] text-muted-foreground"
+                                class="hidden items-center gap-2 text-[12px] text-muted-foreground md:flex"
                             >
                                 <span
                                     class="flex size-[18px] items-center justify-center rounded-full border border-dashed border-border"
@@ -818,7 +818,7 @@ const activeFilterCount = computed<number>(() => {
 
                             <span
                                 v-if="project.target_date"
-                                class="inline-flex items-center gap-1 text-[12px]"
+                                class="hidden items-center gap-1 text-[12px] md:inline-flex"
                                 :class="
                                     isOverdue(
                                         project.target_date,
@@ -833,7 +833,7 @@ const activeFilterCount = computed<number>(() => {
                             </span>
                             <span
                                 v-else
-                                class="text-[12px] text-muted-foreground"
+                                class="hidden text-[12px] text-muted-foreground md:inline"
                                 >—</span
                             >
 
