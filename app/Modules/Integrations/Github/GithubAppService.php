@@ -355,6 +355,57 @@ final class GithubAppService
     }
 
     /**
+     * GET /app/installations/{id} with the App JWT. Null when the App is
+     * not configured or GitHub does not return the installation.
+     *
+     * @return array<string,mixed>|null
+     */
+    public function getInstallation(int $installationId): ?array
+    {
+        $jwt = $this->appJwt();
+        if ($jwt === null) {
+            return null;
+        }
+
+        $response = $this->client($jwt)->get(self::API_BASE."/app/installations/{$installationId}");
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $data = $response->json();
+
+        return is_array($data) ? $data : null;
+    }
+
+    /**
+     * GET /orgs/{org}/memberships/{username} with the installation token.
+     * Returns the member's role ("admin" / "member") when the membership is
+     * active and belongs to the GitHub user id we expect (a login can be
+     * renamed and reused by someone else), null otherwise. Needs the App's
+     * "Organization members: read" permission; without it GitHub answers
+     * 403 and this returns null.
+     */
+    public function activeOrgRole(int $installationId, string $org, string $username, string $userId): ?string
+    {
+        $token = $this->installationToken($installationId);
+        if ($token === null) {
+            return null;
+        }
+
+        $response = $this->client($token)
+            ->get(self::API_BASE.'/orgs/'.rawurlencode($org).'/memberships/'.rawurlencode($username));
+        if (! $response->successful()
+            || $response->json('state') !== 'active'
+            || (string) $response->json('user.id') !== $userId) {
+            return null;
+        }
+
+        $role = $response->json('role');
+
+        return is_string($role) ? $role : null;
+    }
+
+    /**
      * GET /repos/{owner}/{repo}/pulls/{number}
      *
      * @return array<string,mixed>|null
@@ -442,62 +493,21 @@ final class GithubAppService
     }
 
     /**
-     * Exposes the configured team→repo mapping. Now sourced from the
-     * `teams.github_repo_full_name` column (UI editable per team), with
-     * the legacy `services.github_app.team_repo_map` config kept as a
-     * fallback so existing deploys keep working.
+     * The workspace's team → repo mapping, from `teams.github_repo_full_name`.
+     * Scoped to one workspace and keyed by team id: team keys repeat across
+     * workspaces, so a key-based lookup would leak other tenants' repos.
      *
-     * @return array<string,string> // team_key => "owner/repo"
+     * @return array<int,string> // team_id => "owner/repo"
      */
-    public function teamRepoMap(): array
+    public function teamRepoMap(int $workspaceId): array
     {
-        $fromConfig = config('services.github_app.team_repo_map', []);
-        $map = is_array($fromConfig)
-            ? array_filter($fromConfig, static fn ($v): bool => is_string($v) && $v !== '')
-            : [];
-
-        // Override / extend with whatever workspaces have set in the DB.
-        try {
-            $rows = Team::query()
-                ->withoutGlobalScopes()
-                ->whereNotNull('github_repo_full_name')
-                ->get(['key', 'github_repo_full_name']);
-            foreach ($rows as $row) {
-                $map[strtoupper((string) $row->key)] = (string) $row->github_repo_full_name;
-            }
-        } catch (\Throwable) {
-            // DB unavailable (early boot, migrations not run, …) — fall back
-            // to whatever the config provided.
-        }
-
-        return $map;
-    }
-
-    public function repoForTeamKey(string $teamKey): ?string
-    {
-        $key = strtoupper($teamKey);
-
-        // Prefer the per-team column if present, else fall back to config.
-        try {
-            $row = Team::query()
-                ->withoutGlobalScopes()
-                ->where('key', $key)
-                ->whereNotNull('github_repo_full_name')
-                ->value('github_repo_full_name');
-            if (is_string($row) && $row !== '') {
-                return $row;
-            }
-        } catch (\Throwable) {
-            // ignore — config fallback
-        }
-
-        $map = is_array(config('services.github_app.team_repo_map'))
-            ? config('services.github_app.team_repo_map')
-            : [];
-
-        $val = $map[$key] ?? null;
-
-        return is_string($val) && $val !== '' ? $val : null;
+        return Team::query()
+            ->withoutGlobalScopes()
+            ->where('workspace_id', $workspaceId)
+            ->whereNotNull('github_repo_full_name')
+            ->pluck('github_repo_full_name', 'id')
+            ->map(static fn ($repo): string => (string) $repo)
+            ->all();
     }
 
     /**

@@ -15,6 +15,7 @@ use App\Modules\Teams\Models\Label;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Workspaces\Models\Workspace;
 use App\Modules\Workspaces\Models\WorkspaceMember;
+use App\Modules\Workspaces\Support\WorkspaceRole;
 use App\Support\Palette;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -233,6 +234,7 @@ final class ProjectWriteController
      */
     public function destroy(string $slug): RedirectResponse
     {
+        WorkspaceRole::ensureEditor($this->workspace(), 'Los invitados no pueden mover proyectos a la papelera.');
         $project = $this->resolveProject($slug);
         $now = now();
         $actorId = request()->user()?->getKey();
@@ -265,6 +267,7 @@ final class ProjectWriteController
 
     public function restore(string $slug): RedirectResponse
     {
+        WorkspaceRole::ensureEditor($this->workspace(), 'Los invitados no pueden restaurar proyectos.');
         $project = $this->resolveTrashedProject($slug);
 
         if ($project->deleted_at === null) {
@@ -307,6 +310,7 @@ final class ProjectWriteController
 
     public function forceDestroy(string $slug): RedirectResponse
     {
+        WorkspaceRole::ensureAdmin($this->workspace(), 'Solo los administradores pueden eliminar un proyecto para siempre.');
         $project = $this->resolveTrashedProject($slug);
 
         // Permanent deletion is only offered from the trash; a live project

@@ -39,8 +39,20 @@ final class WorkspaceUserSearchController
             ->where('workspace_id', $workspace->id)
             ->pluck('user_id');
 
+        // Only people the searcher already works with somewhere: the search
+        // is not a directory of the whole instance. Anyone else is invited
+        // by exact email from the "Invitar por correo" tab.
+        $knownIds = WorkspaceMember::query()
+            ->whereIn('workspace_id', WorkspaceMember::query()
+                ->where('user_id', $user->getKey())
+                ->select('workspace_id'))
+            ->select('user_id');
+
         $users = User::query()
+            ->whereIn('id', $knownIds)
             ->whereNotIn('id', $memberIds)
+            ->whereNull('client_id')
+            ->whereNull('disabled_at')
             ->where(function ($query) use ($q): void {
                 $query->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%");
             })

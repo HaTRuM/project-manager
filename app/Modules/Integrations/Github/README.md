@@ -67,6 +67,10 @@ A PR matched against multiple issues creates one
     - Metadata: **Read** (default)
     - Contents: **Read** (optional, useful later for fetching commit
       messages)
+   And (Organization) Members: **Read**, so the install callback can
+   check that the AIMS user connecting an organization installation is
+   an admin of it. The user must also have linked their GitHub account;
+   for a personal account installation it must be that same account.
 4. **Subscribe to events**: `Pull request`, `Installation repositories`.
 5. **Where can this GitHub App be installed?** — pick "Any account" if
    you'll install it on a shared org, otherwise "Only on this account".
@@ -87,7 +91,6 @@ GITHUB_APP_NAME=your-app-name
 GITHUB_APP_WEBHOOK_SECRET=<32-byte hex>
 GITHUB_APP_PRIVATE_KEY_PATH=storage/keys/github-app.pem
 GITHUB_APP_INSTALL_URL=https://github.com/apps/your-app-name/installations/new
-GITHUB_APP_REPO_LAM=your-org/your-repo
 ```
 
 ## Testing the webhook locally

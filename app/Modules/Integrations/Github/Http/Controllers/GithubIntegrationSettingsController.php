@@ -43,14 +43,14 @@ final class GithubIntegrationSettingsController
             ->orderBy('key')
             ->get(['id', 'key', 'name', 'color']);
 
-        $teamMap = $this->github->teamRepoMap();
+        $teamMap = $this->github->teamRepoMap($workspace->id);
 
         $teamsPayload = $teams->map(static fn (Team $t): array => [
             'id' => $t->id,
             'key' => $t->key,
             'name' => $t->name,
             'color' => $t->color,
-            'repo_full_name' => $teamMap[strtoupper($t->key)] ?? null,
+            'repo_full_name' => $teamMap[$t->id] ?? null,
         ])->all();
 
         $recent = GithubLinkedPullRequest::query()

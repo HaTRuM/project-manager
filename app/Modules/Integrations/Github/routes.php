@@ -8,8 +8,10 @@ use App\Modules\Integrations\Github\Http\Controllers\GithubLinkController;
 use Illuminate\Support\Facades\Route;
 
 // Webhook — no auth, signature-verified inside the handler. CSRF is
-// excluded for the path in bootstrap/app.php.
+// excluded for the path in bootstrap/app.php. Throttled per IP, with room
+// for GitHub's delivery bursts.
 Route::post('gh/webhook', [GithubAppController::class, 'webhook'])
+    ->middleware('throttle:300,1')
     ->name('github-app.webhook');
 
 Route::middleware(['web', 'auth', 'verified'])->group(function (): void {

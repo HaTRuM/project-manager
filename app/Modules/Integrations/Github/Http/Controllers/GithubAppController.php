@@ -11,10 +11,10 @@ use App\Modules\Integrations\Github\LinkPullRequestAction;
 use App\Modules\Integrations\Github\Models\GithubInstallation;
 use App\Modules\Workspaces\Models\Workspace;
 use App\Modules\Workspaces\Models\WorkspaceMember;
+use App\Modules\Workspaces\Support\WorkspaceRole;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -105,7 +105,18 @@ final class GithubAppController
 
         // Load the installation metadata via the App JWT so we know the
         // org login + repo selection, even before any webhook fires.
-        $meta = $this->fetchInstallationMeta((int) $installationId);
+        $remote = $this->github->getInstallation((int) $installationId);
+        $meta = $this->metaFrom($remote);
+
+        // The nonce only proves the round-trip started here; the
+        // installation_id in the URL is attacker-controlled. Adopting a new
+        // installation requires the user's linked GitHub account to own it.
+        if ($owner === null) {
+            $denied = $this->adoptionDenial($remote);
+            if ($denied !== null) {
+                return redirect('/workspace/github')->withErrors(['github_app' => $denied]);
+            }
+        }
 
         $installation = GithubInstallation::query()->updateOrCreate(
             ['installation_id' => $installationId],
@@ -154,6 +165,7 @@ final class GithubAppController
                 'github_app' => 'No hay un espacio de trabajo activo.',
             ]);
         }
+        WorkspaceRole::ensureAdmin($workspace, 'Solo los administradores pueden sincronizar con GitHub.');
 
         $installations = GithubInstallation::query()
             ->where('workspace_id', $workspace->id)
@@ -200,8 +212,11 @@ final class GithubAppController
     /**
      * Recover installations that were created on github.com directly
      * (i.e. without going through our /gh/install state-passing flow) by
-     * asking the App for the list of all its installations and attaching
-     * any unknown ones to the current workspace.
+     * asking the App for the list of all its installations. Unknown ones
+     * are attached to the current workspace only when the acting user's
+     * linked GitHub account owns them (see adoptionDenial); everything
+     * else is left alone, so an admin of one workspace cannot claim
+     * another tenant's installation.
      */
     public function reconcile(Request $request): RedirectResponse
     {
@@ -232,27 +247,24 @@ final class GithubAppController
                 continue;
             }
 
-            $login = (string) ($remote['account']['login'] ?? 'unknown');
-            $type = (string) ($remote['account']['type'] ?? 'Organization');
-            $repoSel = (string) ($remote['repository_selection'] ?? 'all');
+            $meta = $this->metaFrom($remote);
 
             $existing = GithubInstallation::query()
                 ->where('installation_id', (string) $remoteId)
                 ->first();
             if ($existing !== null) {
+                // Only this workspace's rows: never touch another tenant's.
+                if ((int) $existing->workspace_id !== (int) $workspace->id) {
+                    continue;
+                }
                 // Refresh stale metadata (e.g. installations adopted before
                 // the App's private key was available, so they got stuck
                 // with 'unknown' / defaults).
-                $updates = [];
-                if ($existing->account_login !== $login) {
-                    $updates['account_login'] = $login;
-                }
-                if ($existing->account_type !== $type) {
-                    $updates['account_type'] = $type;
-                }
-                if ($existing->repository_selection !== $repoSel) {
-                    $updates['repository_selection'] = $repoSel;
-                }
+                $updates = array_filter(
+                    $meta,
+                    static fn (?string $value, string $field): bool => $value !== null && $existing->{$field} !== $value,
+                    ARRAY_FILTER_USE_BOTH,
+                );
                 if ($updates !== []) {
                     $existing->forceFill($updates)->save();
                     $refreshed++;
@@ -261,12 +273,16 @@ final class GithubAppController
                 continue;
             }
 
+            if ($this->adoptionDenial($remote) !== null) {
+                continue;
+            }
+
             GithubInstallation::create([
                 'workspace_id' => $workspace->id,
                 'installation_id' => (string) $remoteId,
-                'account_login' => $login,
-                'account_type' => $type,
-                'repository_selection' => $repoSel,
+                'account_login' => $meta['account_login'] ?? 'unknown',
+                'account_type' => $meta['account_type'] ?? 'Organization',
+                'repository_selection' => $meta['repository_selection'] ?? 'all',
                 'suspended_at' => null,
             ]);
             $attached++;
@@ -276,42 +292,62 @@ final class GithubAppController
     }
 
     /**
-     * Issue REST calls against the App JWT (no installation token yet)
-     * to fetch installation metadata. Returns null fields when the App
-     * is not configured so the UI shows "unknown" but doesn't crash.
+     * Why the acting user may not adopt this installation, or null when
+     * they may. We store no user-to-server OAuth token, so the proof is
+     * what the App itself can see:
+     *   - user account: its numeric id equals the user's linked github_id
+     *     (ids survive login renames);
+     *   - organization: the linked account (login, confirmed by id) is an
+     *     active admin of the org, per GET /orgs/{org}/memberships/{login}
+     *     with the installation token (needs the "Organization members:
+     *     read" App permission).
+     * Fails closed when GitHub cannot be asked.
      *
+     * @param  array<string,mixed>|null  $remote  GET /app/installations/{id} payload
+     */
+    private function adoptionDenial(?array $remote): ?string
+    {
+        $user = auth()->user();
+        $githubId = (string) ($user?->github_id ?? '');
+        $githubLogin = (string) ($user?->github_login ?? '');
+        if ($githubId === '' || $githubLogin === '') {
+            return 'Vincula tu cuenta de GitHub en tu perfil antes de conectar una instalación.';
+        }
+
+        $account = is_array($remote['account'] ?? null) ? $remote['account'] : null;
+        $remoteId = (int) ($remote['id'] ?? 0);
+        if ($account === null || $remoteId === 0) {
+            return 'No se ha podido comprobar la instalación en GitHub. Inténtalo de nuevo más tarde.';
+        }
+
+        $type = (string) ($account['type'] ?? '');
+        if ($type === 'User') {
+            return (string) ($account['id'] ?? '') === $githubId
+                ? null
+                : 'Esa instalación pertenece a otra cuenta de GitHub.';
+        }
+
+        $org = (string) ($account['login'] ?? '');
+        if ($type === 'Organization' && $org !== ''
+            && $this->github->activeOrgRole($remoteId, $org, $githubLogin, $githubId) === 'admin') {
+            return null;
+        }
+
+        return 'Solo un administrador de la organización en GitHub puede conectar esa instalación.';
+    }
+
+    /**
+     * @param  array<string,mixed>|null  $remote
      * @return array{account_login:?string,account_type:?string,repository_selection:?string}
      */
-    private function fetchInstallationMeta(int $installationId): array
+    private function metaFrom(?array $remote): array
     {
-        $jwt = $this->github->appJwt();
-        if ($jwt === null) {
-            return [
-                'account_login' => null,
-                'account_type' => null,
-                'repository_selection' => null,
-            ];
-        }
-
-        $response = Http::withHeaders([
-            'Accept' => 'application/vnd.github+json',
-            'X-GitHub-Api-Version' => '2022-11-28',
-            'Authorization' => 'Bearer '.$jwt,
-            'User-Agent' => 'aims-github-app',
-        ])->get("https://api.github.com/app/installations/{$installationId}");
-
-        if (! $response->successful()) {
-            return [
-                'account_login' => null,
-                'account_type' => null,
-                'repository_selection' => null,
-            ];
-        }
+        $string = static fn (mixed $v): ?string => is_string($v) && $v !== '' ? $v : null;
 
         return [
-            'account_login' => (string) $response->json('account.login', 'unknown'),
-            'account_type' => (string) $response->json('account.type', 'Organization'),
-            'repository_selection' => (string) $response->json('repository_selection', 'all'),
+            'account_login' => $string($remote['account']['login'] ?? null),
+            'account_type' => $string($remote['account']['type'] ?? null),
+            'repository_selection' => $string($remote['repository_selection'] ?? null),
         ];
     }
 
@@ -378,7 +414,7 @@ final class GithubAppController
 
     private function refreshInstallationMeta(GithubInstallation $installation): void
     {
-        $meta = $this->fetchInstallationMeta((int) $installation->installation_id);
+        $meta = $this->metaFrom($this->github->getInstallation((int) $installation->installation_id));
         $updates = [];
         if (is_string($meta['account_login']) && $meta['account_login'] !== '' && $meta['account_login'] !== $installation->account_login) {
             $updates['account_login'] = $meta['account_login'];

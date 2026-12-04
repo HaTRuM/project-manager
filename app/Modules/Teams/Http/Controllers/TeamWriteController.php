@@ -8,6 +8,7 @@ use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Support\TeamProvisioner;
 use App\Modules\Workspaces\Models\Workspace;
 use App\Modules\Workspaces\Models\WorkspaceMember;
+use App\Modules\Workspaces\Support\WorkspaceRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -62,6 +63,7 @@ final class TeamWriteController
         if (! $workspace instanceof Workspace) {
             throw new NotFoundHttpException('No hay un espacio de trabajo activo.');
         }
+        WorkspaceRole::ensureAdmin($workspace, 'Solo los administradores pueden cambiar los ajustes del equipo.');
 
         $team = Team::query()
             ->where('workspace_id', $workspace->id)

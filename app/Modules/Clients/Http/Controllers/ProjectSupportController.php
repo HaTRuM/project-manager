@@ -26,10 +26,14 @@ final class ProjectSupportController
         $project = $this->project($slug);
         $widget = SupportWidget::query()->where('project_id', $project->id)->first();
 
+        $canManage = in_array(StaffAccess::role($ws), ['owner', 'admin', 'member'], true);
+
         // The signing secret is shown once, right after it is created or
-        // rotated; afterwards only a rotation reveals a new one.
+        // rotated, and only to someone who can manage the widget (a guest's
+        // visit neither sees it nor burns the one-time reveal); afterwards
+        // only a rotation reveals a new one.
         $secret = null;
-        if ($widget !== null && ! $widget->secret_revealed) {
+        if ($canManage && $widget !== null && ! $widget->secret_revealed) {
             $secret = $widget->secret;
             $widget->forceFill(['secret_revealed' => true])->save();
         }
@@ -63,7 +67,7 @@ final class ProjectSupportController
                 'script_url' => url('/widget/v1.js'),
             ],
             'tickets' => $tickets,
-            'can_manage' => in_array(StaffAccess::role($ws), ['owner', 'admin', 'member'], true),
+            'can_manage' => $canManage,
         ]);
     }
 
