@@ -78,3 +78,26 @@ it('declines an invitation addressed to me: declined_at, no membership', functio
     expect($inv->fresh()->declined_at)->not->toBeNull()
         ->and(WorkspaceMember::where('workspace_id', $this->workspace->id)->where('user_id', $u->id)->exists())->toBeFalse();
 });
+
+it('hides invitations from an account whose email is not verified', function () {
+    $u = User::factory()->unverified()->create(['email' => 'invitee@example.com']);
+    inviteFor($this->workspace->id, $this->owner->id, 'invitee@example.com');
+
+    $this->actingAs($u)->getJson('/invitations/pending')->assertOk()->assertExactJson(['data' => []]);
+});
+
+it('refuses to accept or decline by email match after an unverified email change', function () {
+    $u = User::factory()->create(['email' => 'attacker@example.com', 'email_verified_at' => now()]);
+    $inv = inviteFor($this->workspace->id, $this->owner->id, 'invitee@example.com');
+
+    $this->actingAs($u)->patch('/settings/profile', ['name' => $u->name, 'email' => 'invitee@example.com']);
+    expect($u->fresh()->email)->toBe('invitee@example.com')
+        ->and($u->fresh()->hasVerifiedEmail())->toBeFalse();
+
+    $this->actingAs($u->fresh())->post("/invitations/{$inv->id}/accept")->assertForbidden();
+    $this->actingAs($u->fresh())->post("/invitations/{$inv->id}/decline")->assertForbidden();
+
+    expect(WorkspaceMember::where('workspace_id', $this->workspace->id)->where('user_id', $u->id)->exists())->toBeFalse()
+        ->and($inv->fresh()->accepted_at)->toBeNull()
+        ->and($inv->fresh()->declined_at)->toBeNull();
+});

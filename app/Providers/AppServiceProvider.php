@@ -4,9 +4,13 @@ namespace App\Providers;
 
 use App\Listeners\CaptureMcpClientMetadata;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -36,6 +40,10 @@ class AppServiceProvider extends ServiceProvider
         // device's User-Agent + IP so /settings/developer can render
         // 'Claude Desktop · macOS' vs '… · Windows' separately.
         Event::listen(AccessTokenCreated::class, CaptureMcpClientMetadata::class);
+
+        // /mcp: 120 calls a minute per user (per IP before auth resolves).
+        RateLimiter::for('mcp', fn (Request $request): Limit => Limit::perMinute(120)
+            ->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
     }
 
     /**
@@ -51,6 +59,13 @@ class AppServiceProvider extends ServiceProvider
             'mcp:use' => 'Operate aims via Model Context Protocol',
         ]);
         Passport::setDefaultScope(['mcp']);
+
+        // OAuth clients (Claude, ChatGPT) get short-lived access tokens and
+        // renew them with the refresh token. Personal tokens keep Passport's
+        // one-year default: they are created by hand, list their expiry in
+        // Settings > Developer and can be revoked there.
+        Passport::tokensExpireIn(CarbonInterval::hour());
+        Passport::refreshTokensExpireIn(CarbonInterval::days(30));
 
         // Use the consent screen the laravel/mcp package ships with —
         // it already styles the OAuth approval UI for MCP flows. Without

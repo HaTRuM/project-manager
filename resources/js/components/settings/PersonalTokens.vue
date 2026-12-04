@@ -4,6 +4,7 @@ import { onMounted, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { confirmPassword } from '@/routes/settings/developer';
 import { destroy, index, store } from '@/routes/settings/developer/tokens';
 
 type PersonalToken = {
@@ -81,6 +82,18 @@ async function load() {
     }
 }
 
+/**
+ * Creating a token needs a recent password confirmation. The API answers
+ * 423 until then: send the browser to confirm it and back to this page.
+ */
+function confirmPasswordFirst() {
+    toast.info('Confirma tu contraseña para crear el token.');
+    window.setTimeout(
+        () => window.location.assign(confirmPassword().url),
+        1200,
+    );
+}
+
 async function generate() {
     if (generating.value) {
         return;
@@ -101,6 +114,12 @@ async function generate() {
             const json = await res.json();
             nameError.value =
                 json?.errors?.name?.[0] ?? 'Ponle un nombre al token.';
+
+            return;
+        }
+
+        if (res.status === 423) {
+            confirmPasswordFirst();
 
             return;
         }

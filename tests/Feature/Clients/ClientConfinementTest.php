@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Route;
  * covered automatically.
  */
 it('confines client users to the portal on every route', function (bool $workspaceBound) {
+    // /mcp's scope check builds Passport's resource server, which needs keys.
+    usePassportTestKeys();
     $user = makeClientFixture()['contact'];
     if (! $workspaceBound) {
         app()->forgetInstance('current.workspace');

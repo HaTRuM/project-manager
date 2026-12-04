@@ -15,10 +15,16 @@ return [
     |
     */
 
+    // Only the hosted assistants we support, plus loopback on any port for
+    // desktop and CLI clients (Claude Code, Claude Desktop). Listing
+    // localhost / 127.0.0.1 makes laravel/mcp accept any port on them.
     'redirect_domains' => [
-        '*',
-        // 'https://example.com',
-        // 'http://localhost',
+        'https://claude.ai',
+        'https://claude.com',
+        'https://chatgpt.com',
+        'https://chat.openai.com',
+        'http://localhost',
+        'http://127.0.0.1',
     ],
 
     /*

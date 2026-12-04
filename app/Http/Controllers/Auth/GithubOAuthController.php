@@ -111,18 +111,27 @@ final class GithubOAuthController
             ]);
         }
 
+        // Revoked accounts (client contacts, disabled_at) cannot sign in,
+        // same as the password login. Checked before the 2FA hand-off: the
+        // challenge logs in from login.id without asking again.
+        if ($user->disabled_at !== null) {
+            return redirect('/login')->withErrors([
+                'github' => 'Esta cuenta está desactivada.',
+            ]);
+        }
+
         // Honour two-factor authentication exactly like the password login:
         // hand over to Fortify's challenge instead of logging in directly.
         if ($user->two_factor_secret !== null && $user->two_factor_confirmed_at !== null) {
             $request->session()->put([
                 'login.id' => $user->getKey(),
-                'login.remember' => true,
+                'login.remember' => false,
             ]);
 
             return redirect()->route('two-factor.login');
         }
 
-        Auth::login($user, remember: true);
+        Auth::login($user);
         $request->session()->regenerate();
 
         return redirect()->intended('/issues');

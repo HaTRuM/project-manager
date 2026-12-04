@@ -128,8 +128,26 @@ describe('GithubOAuthController', function () {
 
         $this->withSession(['gh_intent' => 'login'])
             ->get(route('oauth.github.callback'))
-            ->assertRedirect('/issues');
+            ->assertRedirect('/issues')
+            ->assertCookieMissing(auth()->guard('web')->getRecallerName());
 
         $this->assertAuthenticatedAs($user);
+    });
+
+    it('refuses a disabled account, even with 2FA', function () {
+        $user = User::factory()->create(['github_id' => '4242', 'disabled_at' => now()]);
+        $user->forceFill([
+            'two_factor_secret' => encrypt('secret'),
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+        fakeGithubUser('4242', $user->email);
+
+        $this->withSession(['gh_intent' => 'login'])
+            ->get(route('oauth.github.callback'))
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('github')
+            ->assertSessionMissing('login.id');
+
+        $this->assertGuest();
     });
 });

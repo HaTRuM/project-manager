@@ -17,6 +17,8 @@ beforeEach(function () {
 function actingAsInOwnSession(User $user)
 {
     app('session')->forget('current_workspace_id');
+    // Creating a token sits behind password.confirm.
+    app('session')->put('auth.password_confirmed_at', time());
 
     return test()->actingAs($user);
 }
@@ -52,7 +54,7 @@ function callMcpWithBearer(string $token)
 it('generates a personal token that authenticates /mcp', function () {
     $fix = makeWorkspaceFixture();
 
-    $created = $this->actingAs($fix['user'])
+    $created = actingAsInOwnSession($fix['user'])
         ->postJson(route('settings.developer.tokens.store'), ['name' => 'Herdr laptop'])
         ->assertCreated()
         ->assertJsonStructure(['id', 'name', 'token', 'created_at', 'expires_at'])
@@ -137,7 +139,7 @@ it('answers 404 when revoking an unknown token id', function () {
 it('rejects an invalid name', function (string $name) {
     $fix = makeWorkspaceFixture();
 
-    $this->actingAs($fix['user'])
+    actingAsInOwnSession($fix['user'])
         ->postJson(route('settings.developer.tokens.store'), ['name' => $name])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('name');
@@ -174,6 +176,26 @@ it('throttles generation', function () {
     $this->actingAs($fix['user'])
         ->postJson(route('settings.developer.tokens.store'), ['name' => 'one too many'])
         ->assertTooManyRequests();
+});
+
+it('asks for a recent password confirmation before generating', function () {
+    $fix = makeWorkspaceFixture();
+
+    $this->actingAs($fix['user'])
+        ->postJson(route('settings.developer.tokens.store'), ['name' => 'x'])
+        ->assertStatus(423);
+
+    expect($fix['user']->tokens()->count())->toBe(0);
+
+    // The page sends the browser here: confirm, then back to Developer.
+    $this->get(route('settings.developer.confirm-password'))
+        ->assertRedirect(route('password.confirm'));
+    $this->post(route('password.confirm.store'), ['password' => 'password'])
+        ->assertRedirect(route('settings.developer.confirm-password'));
+    $this->get(route('settings.developer.confirm-password'))
+        ->assertRedirect('/settings/developer');
+
+    $this->postJson(route('settings.developer.tokens.store'), ['name' => 'x'])->assertCreated();
 });
 
 it('requires a login', function () {

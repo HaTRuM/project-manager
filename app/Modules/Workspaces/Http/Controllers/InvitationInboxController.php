@@ -17,7 +17,10 @@ final class InvitationInboxController
     public function pending(Request $request): JsonResponse
     {
         $user = $request->user();
-        if ($user === null) {
+        // Matching by email is only proof of ownership once the address is
+        // verified: an unverified (e.g. just changed) email could claim
+        // someone else's invitation.
+        if ($user === null || ! $user->hasVerifiedEmail()) {
             return response()->json(['data' => []]);
         }
 
@@ -75,6 +78,10 @@ final class InvitationInboxController
 
         if (strtolower((string) $invitation->email) !== strtolower((string) $user->email)) {
             throw new AccessDeniedHttpException('This invitation is not addressed to you.');
+        }
+
+        if (! $user->hasVerifiedEmail()) {
+            throw new AccessDeniedHttpException('Abre el enlace de la invitación que te llegó por email para aceptarla.');
         }
 
         return $invitation;
