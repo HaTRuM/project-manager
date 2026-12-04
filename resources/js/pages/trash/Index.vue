@@ -13,6 +13,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useWorkspaceRole } from '@/composables/useWorkspaceRole';
 
 type TrashedProject = {
     id: number;
@@ -31,6 +32,7 @@ const props = defineProps<{
 }>();
 
 const projects = computed<TrashedProject[]>(() => props.projects ?? []);
+const { isAdmin } = useWorkspaceRole();
 
 function fmtDate(iso: string | null): string {
     if (!iso) {
@@ -205,6 +207,7 @@ function confirmForceDelete() {
                         Restaurar
                     </button>
                     <button
+                        v-if="isAdmin"
                         type="button"
                         class="inline-flex items-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[12.5px] text-rose-400 transition-colors hover:bg-rose-500/20"
                         @click="askForceDelete(p)"

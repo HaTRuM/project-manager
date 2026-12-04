@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label as UILabel } from '@/components/ui/label';
+import { useWorkspaceRole } from '@/composables/useWorkspaceRole';
 import { ENTITY_COLOR } from '@/lib/palette';
 
 type Label = {
@@ -29,6 +30,8 @@ const props = defineProps<{
     team: { id: number; name: string; key: string; color: string | null };
     labels: Label[];
 }>();
+
+const { isAdmin } = useWorkspaceRole();
 
 const search = ref<string>('');
 
@@ -274,22 +277,24 @@ function confirmDelete() {
                             {{ l.issues_count }}
                             {{ l.issues_count === 1 ? 'tarea' : 'tareas' }}
                         </span>
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[12px] text-foreground hover:bg-accent"
-                            @click="openEdit(l)"
-                        >
-                            <Pencil class="size-3" />
-                            Editar
-                        </button>
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[12px] text-rose-400 hover:bg-rose-500/20"
-                            @click="askDelete(l)"
-                        >
-                            <Trash2 class="size-3" />
-                            Eliminar
-                        </button>
+                        <template v-if="isAdmin">
+                            <button
+                                type="button"
+                                class="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[12px] text-foreground hover:bg-accent"
+                                @click="openEdit(l)"
+                            >
+                                <Pencil class="size-3" />
+                                Editar
+                            </button>
+                            <button
+                                type="button"
+                                class="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[12px] text-rose-400 hover:bg-rose-500/20"
+                                @click="askDelete(l)"
+                            >
+                                <Trash2 class="size-3" />
+                                Eliminar
+                            </button>
+                        </template>
                     </li>
                 </ul>
             </div>

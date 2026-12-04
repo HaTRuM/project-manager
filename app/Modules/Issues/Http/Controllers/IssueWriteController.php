@@ -10,6 +10,7 @@ use App\Modules\Issues\Support\IssueActivityRecorder;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
 use App\Modules\Workspaces\Models\Workspace;
+use App\Modules\Workspaces\Support\WorkspaceRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -195,6 +196,7 @@ final class IssueWriteController
 
     public function destroy(Request $request, string $identifier): RedirectResponse
     {
+        WorkspaceRole::ensureEditor($this->workspace(), 'Los invitados no pueden eliminar tareas.');
         $issue = $this->resolveIssue($identifier);
         $teamKey = $issue->team()->value('key');
         $issue->delete();

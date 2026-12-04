@@ -7,6 +7,7 @@ namespace App\Modules\Teams\Http\Controllers;
 use App\Modules\Teams\Models\Label;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Workspaces\Models\Workspace;
+use App\Modules\Workspaces\Support\WorkspaceRole;
 use App\Support\Palette;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -85,6 +86,7 @@ final class LabelWriteController
 
     public function update(Request $request, int $id): RedirectResponse
     {
+        WorkspaceRole::ensureAdmin($this->workspace(), 'Solo los administradores pueden editar etiquetas.');
         $label = $this->resolveLabel($id);
 
         $data = $request->validate([
@@ -100,6 +102,7 @@ final class LabelWriteController
 
     public function destroy(int $id): RedirectResponse
     {
+        WorkspaceRole::ensureAdmin($this->workspace(), 'Solo los administradores pueden eliminar etiquetas.');
         $label = $this->resolveLabel($id);
         $label->delete();
 

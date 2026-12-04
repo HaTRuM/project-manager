@@ -11,6 +11,7 @@ use App\Modules\Integrations\Github\LinkPullRequestAction;
 use App\Modules\Integrations\Github\Models\GithubInstallation;
 use App\Modules\Workspaces\Models\Workspace;
 use App\Modules\Workspaces\Models\WorkspaceMember;
+use App\Modules\Workspaces\Support\WorkspaceRole;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -164,6 +165,7 @@ final class GithubAppController
                 'github_app' => 'No hay un espacio de trabajo activo.',
             ]);
         }
+        WorkspaceRole::ensureAdmin($workspace, 'Solo los administradores pueden sincronizar con GitHub.');
 
         $installations = GithubInstallation::query()
             ->where('workspace_id', $workspace->id)
