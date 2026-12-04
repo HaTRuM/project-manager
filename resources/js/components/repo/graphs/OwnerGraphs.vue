@@ -9,6 +9,7 @@ import type {
     OwnerGraphsResponse,
     OwnerGraphSummary,
 } from '@/lib/graphs';
+import GraphPrompt from './GraphPrompt.vue';
 
 const GraphExplorer = defineAsyncComponent(
     () => import('@/components/repo/graphs/GraphExplorer.vue'),
@@ -18,6 +19,8 @@ const props = defineProps<{
     ownerType: 'issue' | 'project' | 'milestone';
     ownerId: number;
     mapHref?: string | null;
+    // How to name the owner in the prompt for agents: "la tarea LAM-12".
+    promptTarget?: string | null;
 }>();
 
 const loading = ref(true);
@@ -56,18 +59,6 @@ const highlight = computed(() =>
           ]
         : [],
 );
-const emptyScope = computed(() => {
-    if (props.ownerType === 'project') {
-        return 'en este proyecto, sus hitos o sus tareas';
-    }
-
-    if (props.ownerType === 'milestone') {
-        return 'en este hito o sus tareas';
-    }
-
-    return 'en esta tarea';
-});
-
 function ownerLabel(graph: OwnerGraphSummary): string | null {
     if (graph.own || !graph.owner) {
         return null;
@@ -216,15 +207,11 @@ watch(
             No se pudieron cargar los grafos ({{ error }}).
         </p>
 
-        <div
+        <GraphPrompt
             v-else-if="!graphs.length"
-            class="rounded-md border border-dashed border-border px-3 py-4 text-[12.5px] text-muted-foreground"
-        >
-            Aún no hay grafos {{ emptyScope }}. Claude los adjunta por MCP con
-            <code class="font-mono text-[11.5px]">graphs-attach</code>: un grafo
-            <em>planificado</em> antes de programar y uno <em>implementado</em>
-            al terminar el trabajo.
-        </div>
+            compact
+            :target="promptTarget ?? null"
+        />
 
         <template v-else-if="selected">
             <div

@@ -787,6 +787,7 @@ function fmtBytes(bytes: number | null): string {
                         owner-type="issue"
                         :owner-id="issue.id"
                         map-href="/map"
+                        :prompt-target="`la tarea ${issue.identifier}`"
                     />
 
                     <section class="mt-10">
