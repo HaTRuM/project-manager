@@ -32,7 +32,7 @@ const props = defineProps<{
 }>();
 
 const projects = computed<TrashedProject[]>(() => props.projects ?? []);
-const { isAdmin } = useWorkspaceRole();
+const { role, isAdmin } = useWorkspaceRole();
 
 function fmtDate(iso: string | null): string {
     if (!iso) {
@@ -194,6 +194,7 @@ function confirmForceDelete() {
                         {{ fmtDate(p.deleted_at) }}
                     </span>
                     <button
+                        v-if="role !== 'guest'"
                         type="button"
                         class="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-[12.5px] text-foreground transition-colors hover:bg-accent disabled:opacity-50"
                         :disabled="restoringSlug === p.slug"
