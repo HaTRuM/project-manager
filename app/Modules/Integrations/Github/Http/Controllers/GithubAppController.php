@@ -297,9 +297,10 @@ final class GithubAppController
      * what the App itself can see:
      *   - user account: its numeric id equals the user's linked github_id
      *     (ids survive login renames);
-     *   - organization: the linked login is an active admin of the org,
-     *     per GET /orgs/{org}/memberships/{login} with the installation
-     *     token (needs the "Organization members: read" App permission).
+     *   - organization: the linked account (login, confirmed by id) is an
+     *     active admin of the org, per GET /orgs/{org}/memberships/{login}
+     *     with the installation token (needs the "Organization members:
+     *     read" App permission).
      * Fails closed when GitHub cannot be asked.
      *
      * @param  array<string,mixed>|null  $remote  GET /app/installations/{id} payload
@@ -328,7 +329,7 @@ final class GithubAppController
 
         $org = (string) ($account['login'] ?? '');
         if ($type === 'Organization' && $org !== ''
-            && $this->github->activeOrgRole($remoteId, $org, $githubLogin) === 'admin') {
+            && $this->github->activeOrgRole($remoteId, $org, $githubLogin, $githubId) === 'admin') {
             return null;
         }
 

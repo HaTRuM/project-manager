@@ -380,10 +380,12 @@ final class GithubAppService
     /**
      * GET /orgs/{org}/memberships/{username} with the installation token.
      * Returns the member's role ("admin" / "member") when the membership is
-     * active, null otherwise. Needs the App's "Organization members: read"
-     * permission; without it GitHub answers 403 and this returns null.
+     * active and belongs to the GitHub user id we expect (a login can be
+     * renamed and reused by someone else), null otherwise. Needs the App's
+     * "Organization members: read" permission; without it GitHub answers
+     * 403 and this returns null.
      */
-    public function activeOrgRole(int $installationId, string $org, string $username): ?string
+    public function activeOrgRole(int $installationId, string $org, string $username, string $userId): ?string
     {
         $token = $this->installationToken($installationId);
         if ($token === null) {
@@ -392,7 +394,9 @@ final class GithubAppService
 
         $response = $this->client($token)
             ->get(self::API_BASE.'/orgs/'.rawurlencode($org).'/memberships/'.rawurlencode($username));
-        if (! $response->successful() || $response->json('state') !== 'active') {
+        if (! $response->successful()
+            || $response->json('state') !== 'active'
+            || (string) $response->json('user.id') !== $userId) {
             return null;
         }
 

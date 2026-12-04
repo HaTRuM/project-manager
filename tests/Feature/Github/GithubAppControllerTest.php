@@ -112,10 +112,10 @@ describe('GithubAppController::installCallback', function () {
         expect(GithubInstallation::query()->where('installation_id', '555')->exists())->toBeFalse();
     });
 
-    it('accepts an organization installation only for an org admin', function (string $role, bool $adopted) {
+    it('accepts an organization installation only for an org admin', function (string $role, int $memberId, bool $adopted) {
         fakeGithubApp(
             [600 => ['id' => 600, 'account' => ['login' => 'acme', 'id' => 9, 'type' => 'Organization']]],
-            ['acme/marco' => ['state' => 'active', 'role' => $role]],
+            ['acme/marco' => ['state' => 'active', 'role' => $role, 'user' => ['login' => 'marco', 'id' => $memberId]]],
         );
         $this->user->forceFill(['github_id' => '4242', 'github_login' => 'marco'])->save();
 
@@ -128,8 +128,9 @@ describe('GithubAppController::installCallback', function () {
 
         expect(GithubInstallation::query()->where('installation_id', '600')->exists())->toBe($adopted);
     })->with([
-        'admin' => ['admin', true],
-        'member' => ['member', false],
+        'admin' => ['admin', 4242, true],
+        'member' => ['member', 4242, false],
+        'admin under a reused login' => ['admin', 5555, false],
     ]);
 
     it('ignores a workspace slug passed as state (no nonce in session)', function () {
