@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { Form, Head, Link } from '@inertiajs/vue3';
+import { Form, Head } from '@inertiajs/vue3';
 import { Loader2 } from 'lucide-vue-next';
 import { store } from '@/routes/login';
-import { request } from '@/routes/password';
 
 defineOptions({
     layout: {
@@ -13,7 +12,6 @@ defineOptions({
 
 defineProps<{
     status?: string;
-    canResetPassword: boolean;
 }>();
 </script>
 
@@ -60,13 +58,6 @@ defineProps<{
                 >
                     Contraseña
                 </label>
-                <Link
-                    v-if="canResetPassword"
-                    :href="request()"
-                    class="text-[12px] text-muted-foreground transition-colors hover:text-foreground"
-                >
-                    ¿Has olvidado tu contraseña?
-                </Link>
             </div>
             <input
                 id="password"

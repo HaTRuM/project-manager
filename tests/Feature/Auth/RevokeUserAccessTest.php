@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Support\Passport\PersonalTokens;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -79,32 +77,6 @@ it('signs out other sessions and revokes tokens on password change, keeping the 
     expect(DB::table('sessions')->where('id', 'other-device-session-id-000000000000000')->exists())->toBeFalse()
         ->and(DB::table('sessions')->where('id', 'someone-elses-session-id-0000000000000')->exists())->toBeTrue()
         ->and(DB::table('sessions')->where('id', $current)->value('user_id'))->toBe($user->id)
-        ->and(liveTokens($user))->toBe(0)
-        ->and(liveRefreshTokens($tokenId))->toBe(0);
-});
-
-it('signs out every session and revokes tokens on password reset', function () {
-    config(['session.driver' => 'database']);
-    Notification::fake();
-
-    $user = User::factory()->create();
-    seedSession($user, 'other-device-session-id-000000000000000');
-    $tokenId = seedTokens($user);
-
-    $this->post(route('password.email'), ['email' => $user->email]);
-
-    Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
-        $this->post(route('password.update'), [
-            'token' => $notification->token,
-            'email' => $user->email,
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
-        ])->assertSessionHasNoErrors();
-
-        return true;
-    });
-
-    expect(DB::table('sessions')->where('user_id', $user->id)->exists())->toBeFalse()
         ->and(liveTokens($user))->toBe(0)
         ->and(liveRefreshTokens($tokenId))->toBe(0);
 });

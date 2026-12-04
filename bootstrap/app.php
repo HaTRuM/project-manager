@@ -5,7 +5,6 @@ use App\Core\Http\Middleware\ResolveWorkspace;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
-use App\Http\Middleware\ThrottlePasswordResetLinks;
 use App\Modules\Clients\Http\Middleware\ConfineClientUsers;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -32,7 +31,6 @@ return Application::configure(basePath: dirname(__DIR__))
             // Ends other sessions (and remember-me cookies) once the
             // password changes.
             AuthenticateSession::class,
-            ThrottlePasswordResetLinks::class,
             HandleAppearance::class,
             ConfineClientUsers::class,
             ResolveWorkspace::class,

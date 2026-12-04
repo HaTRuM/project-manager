@@ -13,8 +13,6 @@ createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            case name === 'Welcome':
-                return null;
             case name.startsWith('auth/'):
             case name === 'portal/AcceptInvitation':
             // Onboarding passes title/description layout props, which only

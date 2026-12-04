@@ -6,13 +6,10 @@ use App\Http\Controllers\ResourceFileController;
 use App\Modules\Issues\Http\Controllers\InboxController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    if (auth()->check()) {
-        return redirect()->route('issues.index');
-    }
-
-    return inertia('Welcome');
-})->name('home');
+// Self-hosted: no landing page. Signed in → the work; otherwise → login.
+Route::get('/', fn () => auth()->check()
+    ? redirect()->route('issues.index')
+    : redirect()->route('login'))->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('dashboard', '/issues')->name('dashboard');

@@ -144,7 +144,8 @@ return [
     */
 
     'features' => [
-        Features::resetPasswords(),
+        // No self-service password reset: AIMS is self-hosted and an admin
+        // sets a new password with `php artisan user:password`.
         Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,
