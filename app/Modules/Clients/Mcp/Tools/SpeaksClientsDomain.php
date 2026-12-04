@@ -91,6 +91,43 @@ trait SpeaksClientsDomain
         return [null, "Varios clientes coinciden con «{$reference}»: {$names}. ¿Cuál?"];
     }
 
+    /**
+     * An offer by number ("2026-001"), id, or words of its title.
+     *
+     * @return array{0: ?Offer, 1: ?string}
+     */
+    protected function resolveOffer(Workspace $workspace, string $reference): array
+    {
+        $reference = trim($reference);
+        $offers = Offer::query()->withoutGlobalScopes()
+            ->where('workspace_id', $workspace->id)
+            ->with(['client' => fn ($q) => $q->withoutGlobalScopes()])
+            ->orderByDesc('number')
+            ->get();
+
+        $exact = $offers->first(fn (Offer $o): bool => $o->number === $reference
+            || (ctype_digit($reference) && $o->id === (int) $reference));
+        if ($exact !== null) {
+            return [$exact, null];
+        }
+
+        // "presupuesto 1 de 2026", "001": the number's digits in any order of speech.
+        $digits = preg_replace('/\D+/', '', $reference) ?? '';
+        $matches = $offers->filter(fn (Offer $o): bool => $this->matchesWords($o->title.' '.$o->number, $reference)
+            || ($digits !== '' && strlen($digits) >= 3 && str_ends_with(str_replace('-', '', $o->number), $digits)));
+
+        if ($matches->count() === 1) {
+            return [$matches->first(), null];
+        }
+        if ($matches->isEmpty()) {
+            return [null, "Ningún presupuesto coincide con «{$reference}». Usa offers-list para ver los números."];
+        }
+
+        $list = $matches->take(5)->map(fn (Offer $o): string => "{$o->number} «{$o->title}» ({$o->client?->displayName()})")->implode(', ');
+
+        return [null, "Varios presupuestos coinciden con «{$reference}»: {$list}. ¿Cuál? Repite con su número."];
+    }
+
     /** draft | sent | expired */
     protected function offerStatus(Offer $offer): string
     {
