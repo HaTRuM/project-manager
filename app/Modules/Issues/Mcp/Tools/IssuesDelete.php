@@ -31,6 +31,9 @@ class IssuesDelete extends Tool
         if ($workspace === null) {
             return Response::error($this->workspaceError());
         }
+        if (($refusal = $this->roleRefusal($workspace)) !== null) {
+            return Response::error($refusal);
+        }
 
         $data = Validator::make($request->all(), [
             'identifier' => 'nullable|string|max:255|required_without:query',

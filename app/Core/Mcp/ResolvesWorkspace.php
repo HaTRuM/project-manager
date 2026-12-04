@@ -58,6 +58,24 @@ trait ResolvesWorkspace
     }
 
     /**
+     * The same role rules as the web, for tools that write. Returns the
+     * Spanish refusal to send back, or null when the caller may go ahead.
+     * `editor` = owner, admin or member (guests may not); `admin` = owner or admin.
+     */
+    protected function roleRefusal(Workspace $workspace, string $level = 'editor'): ?string
+    {
+        $role = WorkspaceMember::query()
+            ->where('workspace_id', $workspace->id)
+            ->where('user_id', auth()->id())
+            ->value('role');
+
+        return match ($level) {
+            'admin' => in_array($role, ['owner', 'admin'], true) ? null : 'Solo los administradores del espacio pueden hacer esto.',
+            default => in_array($role, ['owner', 'admin', 'member'], true) ? null : 'Los invitados no pueden hacer esto.',
+        };
+    }
+
+    /**
      * Resolve a user reference ("me" | numeric id | email) to a user id,
      * restricted to members of the given workspace.
      *

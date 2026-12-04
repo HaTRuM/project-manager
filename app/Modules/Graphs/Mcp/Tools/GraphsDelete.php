@@ -28,6 +28,9 @@ class GraphsDelete extends Tool
         if ($workspace === null) {
             return Response::error($this->workspaceError());
         }
+        if (($refusal = $this->roleRefusal($workspace)) !== null) {
+            return Response::error($refusal);
+        }
 
         $data = Validator::make($request->all(), [
             'id' => 'required|integer|min:1',

@@ -67,3 +67,12 @@ it('archives by title and says how to undo it', function () {
 
     expect($this->issue->fresh()->archived_at)->not->toBeNull();
 });
+
+it('does not let a guest delete an issue over MCP, like the web', function () {
+    $guest = addMember($this->f, 'guest');
+
+    AimsServer::actingAs($guest)->tool(IssuesDelete::class, ['identifier' => $this->id, 'confirm' => true])
+        ->assertHasErrors(['Los invitados no pueden hacer esto']);
+
+    expect(Issue::query()->find($this->issue->id))->not->toBeNull();
+});
