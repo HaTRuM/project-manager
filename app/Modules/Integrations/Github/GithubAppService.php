@@ -355,6 +355,53 @@ final class GithubAppService
     }
 
     /**
+     * GET /app/installations/{id} with the App JWT. Null when the App is
+     * not configured or GitHub does not return the installation.
+     *
+     * @return array<string,mixed>|null
+     */
+    public function getInstallation(int $installationId): ?array
+    {
+        $jwt = $this->appJwt();
+        if ($jwt === null) {
+            return null;
+        }
+
+        $response = $this->client($jwt)->get(self::API_BASE."/app/installations/{$installationId}");
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $data = $response->json();
+
+        return is_array($data) ? $data : null;
+    }
+
+    /**
+     * GET /orgs/{org}/memberships/{username} with the installation token.
+     * Returns the member's role ("admin" / "member") when the membership is
+     * active, null otherwise. Needs the App's "Organization members: read"
+     * permission; without it GitHub answers 403 and this returns null.
+     */
+    public function activeOrgRole(int $installationId, string $org, string $username): ?string
+    {
+        $token = $this->installationToken($installationId);
+        if ($token === null) {
+            return null;
+        }
+
+        $response = $this->client($token)
+            ->get(self::API_BASE.'/orgs/'.rawurlencode($org).'/memberships/'.rawurlencode($username));
+        if (! $response->successful() || $response->json('state') !== 'active') {
+            return null;
+        }
+
+        $role = $response->json('role');
+
+        return is_string($role) ? $role : null;
+    }
+
+    /**
      * GET /repos/{owner}/{repo}/pulls/{number}
      *
      * @return array<string,mixed>|null
