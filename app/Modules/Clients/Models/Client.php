@@ -7,7 +7,9 @@ namespace App\Modules\Clients\Models;
 use App\Core\Concerns\BelongsToWorkspace;
 use App\Models\User;
 use App\Modules\Projects\Models\Project;
+use App\Modules\Teams\Models\Team;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -22,12 +24,18 @@ final class Client extends Model
 
     public const TYPE_COMPANY = 'empresa';
 
+    public const STATUS_LEAD = 'lead';
+
+    public const STATUS_CLIENT = 'cliente';
+
     protected $fillable = [
         'workspace_id',
         'type',
+        'status',
         'first_name',
         'last_name',
         'company_name',
+        'contact_name',
         'tax_id',
         'email',
         'phone',
@@ -51,6 +59,12 @@ final class Client extends Model
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class);
+    }
+
+    /** Teams that work for this client (LAM, JAN…). */
+    public function teams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'client_team')->withTimestamps();
     }
 
     public function users(): HasMany

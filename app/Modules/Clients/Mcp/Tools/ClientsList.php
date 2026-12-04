@@ -16,7 +16,8 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
 #[Description(
-    'List the clients (people or companies the team works for): name, type, email, their projects and '
+    'List the clients and leads (people or companies the team works or may work for): name, type, status '
+    .'(lead, cliente, archivado), email, contact, their projects and teams, and '
     .'how many offers (presupuestos) they have. `query` narrows by words of the name or email, accents '
     .'ignored. Starts with a short Spanish `summary` to read aloud. Use offers-list / plan-get with the '
     .'client name for their offers and development plan.'
@@ -46,6 +47,7 @@ class ClientsList extends Tool
             ->sortBy(fn (Client $c): string => $this->normalizeText($c->displayName()))
             ->values();
 
+        $clients->load('teams');
         $ids = $clients->pluck('id')->all();
         $projects = Project::query()->withoutGlobalScopes()
             ->where('workspace_id', $workspace->id)
@@ -64,9 +66,12 @@ class ClientsList extends Tool
             'id' => $c->id,
             'name' => $c->displayName(),
             'type' => $c->type,
+            'status' => $c->archived_at !== null ? 'archivado' : $c->status,
             'email' => $c->email,
             'phone' => $c->phone,
+            'contact_name' => $c->contact_name,
             'archived' => $c->archived_at !== null,
+            'teams' => $c->teams->sortBy('key')->pluck('key')->values()->all(),
             'projects' => ($projects[$c->id] ?? collect())->pluck('name')->values()->all(),
             'offers' => (int) ($offers[$c->id] ?? 0),
         ])->all();

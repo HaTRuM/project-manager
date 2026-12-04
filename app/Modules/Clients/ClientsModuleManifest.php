@@ -7,7 +7,9 @@ namespace App\Modules\Clients;
 use App\Core\Contracts\ModuleManifest;
 use App\Core\Contracts\ProvidesMcpTools;
 use App\Modules\Clients\Mcp\Tools\Briefing;
+use App\Modules\Clients\Mcp\Tools\ClientsCreate;
 use App\Modules\Clients\Mcp\Tools\ClientsList;
+use App\Modules\Clients\Mcp\Tools\ClientsUpdate;
 use App\Modules\Clients\Mcp\Tools\OffersGet;
 use App\Modules\Clients\Mcp\Tools\OffersList;
 use App\Modules\Clients\Mcp\Tools\PlanGet;
@@ -19,6 +21,8 @@ final class ClientsModuleManifest implements ModuleManifest, ProvidesMcpTools
         return [
             Briefing::class,
             ClientsList::class,
+            ClientsCreate::class,
+            ClientsUpdate::class,
             OffersList::class,
             OffersGet::class,
             PlanGet::class,

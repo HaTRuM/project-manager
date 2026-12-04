@@ -155,6 +155,7 @@ const usageGuide = `Cómo trabajar con AIMS
 - Los sprints se identifican por equipo y número. Si no digo cuál, usa el sprint actual.
 - Para empezar una tarea usa \`issues-start\`; para cambiarla de estado, \`issues-transition\`.
 - Clientes, ofertas y plan de desarrollo: \`clients-list\`, \`offers-list\`, \`offers-get\`, \`plan-get\`.
+- Para dar de alta o cambiar un cliente o lead: \`clients-create\` y \`clients-update\` (estado lead, cliente o archivado; vínculo a proyectos y equipos). Mira antes \`clients-list\` para no duplicar.
 - Antes de borrar algo pídeme confirmación siempre (\`issues-delete\` la exige).
 - Respóndeme en español y de forma breve.`;
 
