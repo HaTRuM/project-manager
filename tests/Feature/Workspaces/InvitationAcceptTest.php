@@ -73,6 +73,19 @@ it('creates the account and membership for a new email', function () {
     expect(WorkspaceInvitation::where('token', str_repeat('c', 64))->first()->accepted_at)->not->toBeNull();
 });
 
+it('regenerates the session id when it signs the new account in', function () {
+    makeInvite($this->workspace->id, $this->owner->id, ['token' => str_repeat('c', 64)]);
+    $before = session()->getId();
+
+    $this->post('/invite/'.str_repeat('c', 64), [
+        'name' => 'New Person',
+        'password' => 'Sup3r-secret-pw!',
+        'password_confirmation' => 'Sup3r-secret-pw!',
+    ])->assertRedirect(route('issues.index'));
+
+    expect(session()->getId())->not->toBe($before);
+});
+
 it('rejects a reused (already accepted) token', function () {
     makeInvite($this->workspace->id, $this->owner->id, [
         'token' => str_repeat('d', 64),
