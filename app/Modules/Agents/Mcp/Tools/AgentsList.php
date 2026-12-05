@@ -18,6 +18,7 @@ use Laravel\Mcp\Server\Tool;
     'The AI agents of the workspace (Claude Code, Grok…): name, what they do, when they last connected, '
     .'and their queue — issues queued, in progress and waiting for a human reply. To hand work to an agent, '
     .'assign the issue to it by name (issues-update assignee="Claude Code"); it picks it up with issues-next. '
+    .'Agents plan for each other too: issues-handoff passes work on with a note, agents-queue-order sets the order. '
     .'Starts with a Spanish `summary`.'
 )]
 class AgentsList extends Tool

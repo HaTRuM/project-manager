@@ -7,7 +7,9 @@ namespace App\Modules\Agents;
 use App\Core\Contracts\ModuleManifest;
 use App\Core\Contracts\ProvidesMcpTools;
 use App\Modules\Agents\Mcp\Tools\AgentsList;
+use App\Modules\Agents\Mcp\Tools\AgentsQueueOrder;
 use App\Modules\Agents\Mcp\Tools\IssuesAsk;
+use App\Modules\Agents\Mcp\Tools\IssuesHandoff;
 use App\Modules\Agents\Mcp\Tools\IssuesNext;
 
 final class AgentsModuleManifest implements ModuleManifest, ProvidesMcpTools
@@ -58,6 +60,8 @@ final class AgentsModuleManifest implements ModuleManifest, ProvidesMcpTools
             AgentsList::class,
             IssuesNext::class,
             IssuesAsk::class,
+            IssuesHandoff::class,
+            AgentsQueueOrder::class,
         ];
     }
 }

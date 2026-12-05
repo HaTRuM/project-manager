@@ -22,6 +22,7 @@ final class IssueReviewPresenter
 
         return [
             'criteria' => Criteria::of($issue),
+            'questions' => Questions::of($issue),
             'appetite' => $issue->appetite,
             'in_review' => $issue->in_review_since !== null,
             'variant_label' => $issue->variant_label,

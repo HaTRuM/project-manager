@@ -6,9 +6,12 @@ use App\Mcp\Servers\AimsServer;
 use App\Models\User;
 use App\Modules\Agents\Jobs\DeliverAgentWebhook;
 use App\Modules\Agents\Mcp\Tools\AgentsList;
+use App\Modules\Agents\Mcp\Tools\AgentsQueueOrder;
 use App\Modules\Agents\Mcp\Tools\IssuesAsk;
+use App\Modules\Agents\Mcp\Tools\IssuesHandoff;
 use App\Modules\Agents\Mcp\Tools\IssuesNext;
 use App\Modules\Agents\Support\AgentProvisioner;
+use App\Modules\Agents\Support\AgentQueue;
 use App\Modules\Agents\Support\WebhookTarget;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Issues\Mcp\Tools\IssuesUpdate;
@@ -218,4 +221,45 @@ it('shows the team board to members and lets only admins create agents', functio
     $this->actingAs($member)->withSession(['auth.password_confirmed_at' => time()])
         ->post('/agents', ['name' => 'Intruso'])->assertForbidden();
     expect(User::query()->where('name', 'Intruso')->exists())->toBeFalse();
+});
+
+it('lets the analyst hand its analysis to a more executive agent, with a note', function () {
+    $analyst = app(AgentProvisioner::class)->create($this->ws, $this->owner, 'Analista', null)['agent'];
+    $issue = makeIssue($this->f['team'], $this->ws, $this->s['In Progress'], ['title' => 'Analizar caja', 'assignee_user_id' => $analyst->id]);
+    $other = makeIssue($this->f['team'], $this->ws, $this->s['Todo'], ['title' => 'Otra', 'assignee_user_id' => $this->agent->id]);
+
+    $res = agentTool($analyst, IssuesHandoff::class, [
+        'identifier' => $issue->identifier(), 'to' => 'Claude Code', 'position' => 'top',
+        'note' => 'Análisis hecho en el plan. Toca implementar el cierre teórico.',
+    ]);
+
+    $issue->refresh();
+    expect($res['to'])->toBe('Claude Code')
+        ->and($issue->assignee_user_id)->toBe($this->agent->id)
+        ->and($issue->workflowState->type)->toBe('unstarted')
+        ->and(Comment::query()->where('issue_id', $issue->id)->latest('id')->value('body'))->toContain('Análisis hecho');
+
+    // It is first in the developer's queue.
+    $next = agentTool($this->agent, IssuesNext::class);
+    expect($next['issue']['identifier'])->toBe($issue->identifier());
+
+    // Planning someone else's queue.
+    $third = makeIssue($this->f['team'], $this->ws, $this->s['Todo'], ['title' => 'Tercera', 'assignee_user_id' => $this->agent->id]);
+    $order = agentTool($analyst, AgentsQueueOrder::class, [
+        'owner' => 'Claude Code', 'order' => [$third->identifier(), $other->identifier(), 'EQ-999'],
+    ]);
+    expect($order['ordered'])->toBe([$third->identifier(), $other->identifier()])
+        ->and(app(AgentQueue::class)->queued($this->ws, $this->agent->id)->first()->id)->toBe($third->id);
+});
+
+it('does not hand off an issue in review or without a note', function () {
+    $issue = makeIssue($this->f['team'], $this->ws, $this->s['In Progress'], ['assignee_user_id' => $this->agent->id]);
+    $issue->forceFill(['in_review_since' => now()])->save();
+
+    AimsServer::actingAs($this->agent)->tool(IssuesHandoff::class, [
+        'identifier' => $issue->identifier(), 'to' => 'me', 'note' => 'Hecho todo el análisis previo.',
+    ])->assertHasErrors();
+    AimsServer::actingAs($this->agent)->tool(IssuesHandoff::class, [
+        'identifier' => $issue->identifier(), 'to' => 'me', 'note' => 'x',
+    ])->assertHasErrors();
 });

@@ -9,6 +9,8 @@ use App\Core\Contracts\ProvidesMcpTools;
 use App\Modules\Review\Mcp\Tools\DecisionsRecord;
 use App\Modules\Review\Mcp\Tools\IssuesSubmit;
 use App\Modules\Review\Mcp\Tools\MetricsGet;
+use App\Modules\Review\Mcp\Tools\QuestionsAnswer;
+use App\Modules\Review\Mcp\Tools\QuestionsList;
 use App\Modules\Review\Mcp\Tools\ReviewsDecide;
 use App\Modules\Review\Mcp\Tools\ReviewsList;
 use App\Modules\Review\Mcp\Tools\VariantsCreate;
@@ -64,6 +66,8 @@ final class ReviewModuleManifest implements ModuleManifest, ProvidesMcpTools
             VariantsCreate::class,
             DecisionsRecord::class,
             MetricsGet::class,
+            QuestionsList::class,
+            QuestionsAnswer::class,
         ];
     }
 }

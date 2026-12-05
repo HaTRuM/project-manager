@@ -14,6 +14,7 @@ use App\Modules\Projects\Models\Project;
 use App\Modules\Projects\Models\ProjectMilestone;
 use App\Modules\Review\Models\Delivery;
 use App\Modules\Review\Models\IssueCriterion;
+use App\Modules\Review\Models\IssueQuestion;
 use App\Modules\Teams\Models\Label;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
@@ -157,6 +158,11 @@ class Issue extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(Attachment::class);
+    }
+
+    public function questions(): HasMany
+    {
+        return $this->hasMany(IssueQuestion::class)->orderBy('position');
     }
 
     public function criteria(): HasMany
