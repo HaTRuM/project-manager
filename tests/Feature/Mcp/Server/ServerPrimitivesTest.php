@@ -157,7 +157,7 @@ it('exposes a write tool for every area an agent manages', function () {
         'labels-update', 'labels-delete', 'workspace-invite', 'workspace-requests', 'workspace-update',
         'views-save', 'views-delete',
         'agents-list', 'issues-next', 'issues-ask', 'issues-submit', 'reviews-list', 'reviews-decide',
-        'variants-create', 'decisions-record', 'metrics-get', 'questions-list', 'questions-answer', 'issues-changes', 'changes-map',
+        'variants-create', 'decisions-record', 'metrics-get', 'questions-list', 'questions-answer', 'issues-handoff', 'agents-queue-order', 'issues-changes', 'changes-map',
     ] as $tool) {
         expect($names)->toContain($tool);
     }
