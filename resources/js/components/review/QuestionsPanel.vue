@@ -174,9 +174,7 @@ function edit(q: Question) {
                         <Button type="submit" class="h-10">Guardar</Button>
                     </form>
                     <p v-else class="mt-1 flex items-start gap-1.5">
-                        <Check
-                            class="mt-0.5 size-4 shrink-0 text-emerald-500"
-                        />
+                        <Check class="mt-0.5 size-4 shrink-0 text-success" />
                         <span class="whitespace-pre-line">{{ q.answer }}</span>
                         <span
                             class="ml-auto shrink-0 text-[12px] text-muted-foreground"

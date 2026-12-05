@@ -395,7 +395,7 @@ function lastSeen(iso: string | null): string {
                                     class="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-[13px] font-semibold"
                                     :class="
                                         lane.is_agent
-                                            ? 'bg-violet-500/15 text-violet-500'
+                                            ? 'bg-agent/15 text-agent'
                                             : 'bg-muted text-foreground'
                                     "
                                 >
@@ -417,7 +417,7 @@ function lastSeen(iso: string | null): string {
                                         {{ lane.name }}
                                         <span
                                             v-if="lane.is_agent"
-                                            class="rounded bg-violet-500/15 px-1.5 text-[10.5px] font-medium text-violet-500"
+                                            class="rounded bg-agent/15 px-1.5 text-[10.5px] font-medium text-agent"
                                             >agente</span
                                         >
                                     </div>
@@ -473,7 +473,7 @@ function lastSeen(iso: string | null): string {
                                             Revocar tokens
                                         </DropdownMenuItem>
                                         <DropdownMenuItem
-                                            class="text-rose-500 focus:text-rose-500"
+                                            class="text-destructive focus:text-destructive"
                                             @select="disableAgent(lane)"
                                         >
                                             Desactivar agente
@@ -500,7 +500,7 @@ function lastSeen(iso: string | null): string {
                                             }"
                                         />
                                         <span
-                                            class="bg-amber-400"
+                                            class="bg-warning"
                                             :style="{
                                                 width: `${loadBar(lane)!.working}%`,
                                             }"
@@ -578,9 +578,9 @@ function lastSeen(iso: string | null): string {
                                             group.key === 'waiting'
                                                 ? 'border-brand/40'
                                                 : group.key === 'in_review'
-                                                  ? 'border-emerald-500/40'
+                                                  ? 'border-success/40'
                                                   : group.key === 'working'
-                                                    ? 'border-amber-400/40'
+                                                    ? 'border-warning/40'
                                                     : 'border-border'
                                         "
                                     >
@@ -692,7 +692,7 @@ function lastSeen(iso: string | null): string {
                     </label>
                     <p
                         v-if="createForm.errors.name"
-                        class="text-[12px] text-rose-500"
+                        class="text-[12px] text-destructive"
                     >
                         {{ createForm.errors.name }}
                     </p>
@@ -739,7 +739,7 @@ function lastSeen(iso: string | null): string {
                     />
                     <p
                         v-if="webhookForm.errors.webhook_url"
-                        class="text-[12px] text-rose-500"
+                        class="text-[12px] text-destructive"
                     >
                         {{ webhookForm.errors.webhook_url }}
                     </p>

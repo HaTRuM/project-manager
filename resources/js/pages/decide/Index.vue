@@ -227,7 +227,7 @@ const total =
                             class="flex w-[320px] shrink-0 snap-start flex-col rounded-xl border bg-card p-4 md:w-auto"
                             :class="
                                 c.decision?.chosen === v.label
-                                    ? 'border-emerald-500'
+                                    ? 'border-success'
                                     : 'border-border'
                             "
                         >
@@ -249,7 +249,7 @@ const total =
                                 </div>
                                 <Trophy
                                     v-if="c.decision?.chosen === v.label"
-                                    class="size-4 text-emerald-500"
+                                    class="size-4 text-success"
                                 />
                             </header>
                             <DeliveryCard
@@ -355,7 +355,7 @@ const total =
                                 >
                                 <span
                                     v-if="r.changes.untested"
-                                    class="text-rose-600 dark:text-rose-400"
+                                    class="text-destructive"
                                     >sin tests</span
                                 >
                                 <span v-else-if="r.changes.tests"

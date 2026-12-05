@@ -69,7 +69,7 @@ function copy(): void {
                 data-test="copy-graph-prompt"
                 @click="copy"
             >
-                <Check v-if="copied" class="size-3.5 text-emerald-500" />
+                <Check v-if="copied" class="size-3.5 text-success" />
                 <Copy v-else class="size-3.5" />
                 {{ copied ? 'Copiado' : 'Copiar' }}
             </button>

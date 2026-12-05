@@ -293,7 +293,7 @@ function ago(iso: string | null): string {
                                         }}</span>
                                         <span
                                             v-if="m.open"
-                                            class="rounded bg-amber-500/15 px-1.5 text-[11px] text-amber-600 dark:text-amber-400"
+                                            class="rounded bg-warning/15 px-1.5 text-[11px] text-warning"
                                             >{{ m.open }}
                                             {{
                                                 m.open === 1
@@ -312,7 +312,7 @@ function ago(iso: string | null): string {
                                     </div>
                                     <div
                                         v-if="m.untested_prs"
-                                        class="mt-1 flex items-center gap-1 text-[12px] text-rose-600 dark:text-rose-400"
+                                        class="mt-1 flex items-center gap-1 text-[12px] text-destructive"
                                     >
                                         <FlaskConicalOff class="size-3.5" />
                                         {{ m.untested_prs }} PR sin ningún test

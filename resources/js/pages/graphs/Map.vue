@@ -179,7 +179,7 @@ watch(query, load);
                 Cargando el mapa…
             </p>
 
-            <p v-else-if="error" class="text-[12.5px] text-rose-400">
+            <p v-else-if="error" class="text-[12.5px] text-destructive">
                 No se pudo cargar el mapa ({{ error }}).
             </p>
 
