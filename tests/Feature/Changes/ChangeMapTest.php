@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Mcp\Servers\AimsServer;
+use App\Models\User;
 use App\Modules\Changes\Jobs\SyncPullRequestFiles;
 use App\Modules\Changes\Mcp\Tools\ChangesMap;
 use App\Modules\Changes\Mcp\Tools\IssuesChanges;
@@ -18,6 +19,7 @@ use App\Modules\Integrations\Github\Models\GithubRepo;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Review\Support\ReviewService;
 use App\Modules\Review\Support\Variants;
+use App\Modules\Workspaces\Models\WorkspaceMember;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -205,4 +207,14 @@ it('shows what an issue touched on its page and on Para decidir', function () {
         ->assertInertia(fn ($p) => $p->where('reviews.0.changes.untested', true));
     $this->actingAs($this->owner)->get('/changes')->assertOk()
         ->assertInertia(fn ($p) => $p->component('changes/Index')->where('map.prs.total', 1));
+});
+
+it('keeps the change map to workspace members', function () {
+    $guest = User::factory()->create();
+    WorkspaceMember::query()->create(['workspace_id' => $this->ws->id, 'user_id' => $guest->id, 'role' => 'guest', 'joined_at' => now()]);
+    cmPr($this->a, 1, ['app/Modules/Issues/A.php']);
+
+    AimsServer::actingAs($guest)->tool(ChangesMap::class, ['workspace_slug' => $this->ws->slug])->assertHasErrors();
+    AimsServer::actingAs($guest)->tool(IssuesChanges::class, ['workspace_slug' => $this->ws->slug, 'identifier' => $this->a->identifier()])->assertHasErrors();
+    $this->actingAs($guest)->get('/changes')->assertRedirect('/map');
 });

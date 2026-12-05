@@ -9,14 +9,14 @@ use App\Modules\Changes\Support\PathClassifier;
 use App\Modules\Integrations\Github\GithubAppService;
 use App\Modules\Integrations\Github\Models\GithubPullRequest;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
 
 /** Fetches the files a PR touches and replaces what we had for it. */
-final class SyncPullRequestFiles implements ShouldBeUnique, ShouldQueue
+final class SyncPullRequestFiles implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 

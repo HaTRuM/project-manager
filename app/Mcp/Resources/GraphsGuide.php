@@ -15,7 +15,8 @@ use Laravel\Mcp\Server\Resource;
 #[MimeType('text/markdown')]
 #[Title('AIMS code graphs')]
 #[Description(
-    'What code graphs are, how they merge into the workspace map, the workflow to follow '
+    'Optional: what to touch is already derived from GitHub (issues-changes, changes-map). '
+    .'What code graphs are, how they merge into the workspace map, the workflow to follow '
     .'(graphs-schema → graphs-attach planned → graphs-impact → graphs-attach implemented) and '
     .'how canonical keys are built. The full field and vocabulary reference is the graphs-schema tool.'
 )]

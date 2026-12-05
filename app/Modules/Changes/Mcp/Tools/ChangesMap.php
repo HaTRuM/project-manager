@@ -28,6 +28,10 @@ class ChangesMap extends Tool
         if ($workspace === null) {
             return Response::error($this->workspaceError());
         }
+        // It lists PRs and issues across every project: members only.
+        if (($refusal = $this->roleRefusal($workspace)) !== null) {
+            return Response::error($refusal);
+        }
         $m = ChangeQueries::map($workspace, max(1, min(180, (int) ($request->get('days') ?? 30))));
 
         $summary = ! $m['status']['connected']

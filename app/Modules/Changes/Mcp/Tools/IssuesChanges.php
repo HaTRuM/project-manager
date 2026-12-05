@@ -30,6 +30,10 @@ class IssuesChanges extends Tool
         if ($workspace === null) {
             return Response::error($this->workspaceError());
         }
+        // It lists PRs and issues across every project: members only.
+        if (($refusal = $this->roleRefusal($workspace)) !== null) {
+            return Response::error($refusal);
+        }
         [$issue, $error] = $this->resolveIssueRef($workspace, $request->get('identifier'), $request->get('query'));
         if ($issue === null) {
             return Response::error((string) $error);

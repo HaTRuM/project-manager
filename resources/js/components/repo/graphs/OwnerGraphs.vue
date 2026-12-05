@@ -9,7 +9,6 @@ import type {
     OwnerGraphsResponse,
     OwnerGraphSummary,
 } from '@/lib/graphs';
-import GraphPrompt from './GraphPrompt.vue';
 
 const GraphExplorer = defineAsyncComponent(
     () => import('@/components/repo/graphs/GraphExplorer.vue'),
@@ -178,7 +177,11 @@ watch(
 </script>
 
 <template>
-    <section aria-labelledby="owner-graphs-title">
+    <!-- Graphs are optional now: no section at all when there are none. -->
+    <section
+        v-if="loading || error || graphs.length"
+        aria-labelledby="owner-graphs-title"
+    >
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2
                 id="owner-graphs-title"
@@ -206,12 +209,6 @@ watch(
         <p v-else-if="error" class="text-[12.5px] text-rose-400">
             No se pudieron cargar los grafos ({{ error }}).
         </p>
-
-        <GraphPrompt
-            v-else-if="!graphs.length"
-            compact
-            :target="promptTarget ?? null"
-        />
 
         <template v-else-if="selected">
             <div
