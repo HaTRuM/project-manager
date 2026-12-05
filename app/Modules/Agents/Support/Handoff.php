@@ -54,7 +54,7 @@ final class Handoff
             Comment::query()->create([
                 'issue_id' => $issue->id,
                 'user_id' => $from->id,
-                'body' => "🔁 {$from->name} pasa esta tarea a {$to->name}.\n\n".trim($note),
+                'body' => "{$from->name} pasa esta tarea a {$to->name}.\n\n".trim($note),
                 'visibility' => 'internal',
             ]);
 

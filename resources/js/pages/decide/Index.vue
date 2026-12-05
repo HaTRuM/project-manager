@@ -126,49 +126,6 @@ const total =
 
         <div class="flex-1 overflow-y-auto">
             <div class="mx-auto w-full max-w-6xl space-y-8 px-4 py-5 md:px-6">
-                <!-- Quality, not velocity -->
-                <section
-                    class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
-                    data-test="metrics"
-                >
-                    <div
-                        v-for="m in [
-                            {
-                                label: 'Aprobadas a la primera',
-                                value:
-                                    metrics.first_pass_rate === null
-                                        ? '—'
-                                        : `${metrics.first_pass_rate}%`,
-                            },
-                            {
-                                label: 'Vueltas por entrega',
-                                value: metrics.avg_rounds ?? '—',
-                            },
-                            {
-                                label: 'De intención a decisión',
-                                value: hours(metrics.median_hours_to_decision),
-                            },
-                            {
-                                label: 'Reabiertas tras hechas',
-                                value: metrics.reopened_after_done,
-                            },
-                            {
-                                label: `Aprobadas (${metrics.days} días)`,
-                                value: metrics.approved,
-                            },
-                        ]"
-                        :key="m.label"
-                        class="rounded-xl border border-border p-3"
-                    >
-                        <div class="text-[22px] font-semibold tabular-nums">
-                            {{ m.value }}
-                        </div>
-                        <div class="text-[12px] text-muted-foreground">
-                            {{ m.label }}
-                        </div>
-                    </div>
-                </section>
-
                 <section
                     v-if="!total"
                     class="rounded-xl border border-dashed border-border p-8 text-center"
@@ -196,18 +153,22 @@ const total =
                     >
                         <Link
                             :href="`/issues/${q.identifier}`"
-                            class="flex items-center gap-2 text-[12.5px] text-muted-foreground hover:underline"
+                            class="block min-w-0 hover:underline"
                         >
-                            <Bot class="size-3.5" /> {{ q.asked_by }} ·
-                            <span class="font-mono">{{ q.identifier }}</span>
-                            <span class="truncate text-foreground">{{
-                                q.title
-                            }}</span>
                             <span
-                                v-if="q.items.length > 1"
-                                class="ml-auto shrink-0"
-                                >{{ q.items.length }} preguntas</span
+                                class="block truncate text-[14px] font-medium"
+                                >{{ q.title }}</span
                             >
+                            <span
+                                class="flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-muted-foreground"
+                            >
+                                <Bot class="size-3.5" />
+                                {{ q.identifier }}, pregunta de
+                                {{ q.asked_by ?? 'alguien' }}
+                                <template v-if="q.items.length > 1"
+                                    >({{ q.items.length }})</template
+                                >
+                            </span>
                         </Link>
                         <QuestionsPanel
                             v-if="q.items.length"
@@ -221,7 +182,10 @@ const total =
                             :href="`/issues/${q.identifier}`"
                             class="mt-1 line-clamp-3 block text-[14px] whitespace-pre-line hover:underline"
                         >
-                            {{ q.question }}
+                            {{
+                                q.question ??
+                                'La pregunta está en los comentarios de la tarea.'
+                            }}
                         </Link>
                     </article>
                 </section>
@@ -409,6 +373,48 @@ const total =
                                 :can-decide="can_decide"
                             />
                         </article>
+                    </div>
+                </section>
+                <!-- Quality, not velocity: context, after what needs deciding -->
+                <section
+                    class="grid grid-cols-2 gap-2 border-t border-border pt-6 sm:grid-cols-3 lg:grid-cols-5"
+                    data-test="metrics"
+                >
+                    <div
+                        v-for="m in [
+                            {
+                                label: 'Aprobadas a la primera',
+                                value:
+                                    metrics.first_pass_rate === null
+                                        ? '—'
+                                        : `${metrics.first_pass_rate}%`,
+                            },
+                            {
+                                label: 'Vueltas por entrega',
+                                value: metrics.avg_rounds ?? '—',
+                            },
+                            {
+                                label: 'De intención a decisión',
+                                value: hours(metrics.median_hours_to_decision),
+                            },
+                            {
+                                label: 'Reabiertas tras hechas',
+                                value: metrics.reopened_after_done,
+                            },
+                            {
+                                label: `Aprobadas (${metrics.days} días)`,
+                                value: metrics.approved,
+                            },
+                        ]"
+                        :key="m.label"
+                        class="rounded-xl border border-border p-3"
+                    >
+                        <div class="text-[22px] font-semibold tabular-nums">
+                            {{ m.value }}
+                        </div>
+                        <div class="text-[12px] text-muted-foreground">
+                            {{ m.label }}
+                        </div>
                     </div>
                 </section>
             </div>

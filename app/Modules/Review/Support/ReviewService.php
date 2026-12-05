@@ -63,7 +63,7 @@ final class ReviewService
             // A visible trace, so the delivery reaches the inbox and Telegram
             // of whoever has to review it.
             $met = collect($normalised)->where('met', true)->count();
-            $this->comment($issue, $by, "📦 Entregado para revisar: {$summary}"
+            $this->comment($issue, $by, "Entregado para revisar: {$summary}"
                 .($previewUrl ? "\n\nProbarlo: {$previewUrl}" : '')
                 .($normalised !== [] ? "\n\nCriterios cumplidos: {$met} de ".count($normalised).'.' : '')
                 ."\n\nSe aprueba o devuelve en «Para decidir».");

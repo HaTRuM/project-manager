@@ -103,7 +103,9 @@ function why(b: { title: string; status: string }): string {
                             {{ summary.rejected }}
                         </div>
                         <div class="text-[12px] text-muted-foreground">
-                            paquetes
+                            {{
+                                summary.rejected === 1 ? 'paquete' : 'paquetes'
+                            }}
                         </div>
                     </div>
                 </div>
@@ -169,7 +171,9 @@ function why(b: { title: string; status: string }): string {
                                 >
                             </div>
                             <div
-                                v-if="p.blocked_by.length"
+                                v-if="
+                                    p.blocked_by.length && p.status !== 'done'
+                                "
                                 class="mt-0.5 text-[12px] text-amber-700 dark:text-amber-400"
                             >
                                 Espera a: {{ p.blocked_by.map(why).join(', ') }}
