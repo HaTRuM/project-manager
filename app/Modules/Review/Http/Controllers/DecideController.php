@@ -9,10 +9,12 @@ use App\Modules\Clients\Support\Toast;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Review\Models\Delivery;
+use App\Modules\Review\Models\IssueQuestion;
 use App\Modules\Review\Support\Criteria;
 use App\Modules\Review\Support\DeliveryPresenter;
 use App\Modules\Review\Support\EvidenceMedia;
 use App\Modules\Review\Support\Metrics;
+use App\Modules\Review\Support\Questions;
 use App\Modules\Review\Support\ReviewService;
 use App\Modules\Review\Support\Variants;
 use App\Modules\Teams\Models\Team;
@@ -39,14 +41,24 @@ final class DecideController
     {
         $ws = $this->workspace();
 
-        $questions = Issue::query()->where('workspace_id', $ws->id)->whereNotNull('waiting_reply_since')
-            ->with(['team:id,key', 'assignee:id,name,is_agent'])->orderBy('waiting_reply_since')->limit(50)->get()
+        // Questions: each open one on its own, grouped by issue. Older single
+        // questions (a comment and the waiting flag) still show as one.
+        $questions = Issue::query()->where('workspace_id', $ws->id)
+            ->where(fn ($q) => $q->whereNotNull('waiting_reply_since')
+                ->orWhereHas('questions', fn ($qq) => $qq->whereNull('answered_at')))
+            ->with(['team:id,key', 'assignee:id,name,is_agent'])->orderByRaw('waiting_reply_since is null, waiting_reply_since')->limit(50)->get()
             ->map(function (Issue $i): array {
-                $q = Comment::query()->where('issue_id', $i->id)->where('is_question', true)->latest('id')->first();
+                $items = array_values(array_filter(Questions::of($i), fn ($q) => $q['answered_at'] === null));
+                $legacy = $items === []
+                    ? Comment::query()->where('issue_id', $i->id)->where('is_question', true)->latest('id')->first()
+                    : null;
 
                 return [
                     'identifier' => $i->identifier(), 'title' => $i->title,
-                    'asked_by' => $i->assignee?->name, 'question' => $q?->body, 'since' => $i->waiting_reply_since?->toIso8601String(),
+                    'asked_by' => $items[0]['asked_by'] ?? $legacy?->user?->name ?? $i->assignee?->name,
+                    'question' => $legacy?->body,
+                    'items' => $items,
+                    'since' => $i->waiting_reply_since?->toIso8601String(),
                 ];
             })->values();
 
@@ -211,5 +223,17 @@ final class DecideController
             'tests' => count($c['tests']),
             'collisions' => count($c['collisions']),
         ];
+    }
+
+    public function answer(Request $request, IssueQuestion $question): RedirectResponse
+    {
+        $ws = $this->workspace();
+        WorkspaceRole::ensureEditor($ws);
+        abort_if($question->issue === null || $question->issue->workspace_id !== $ws->id, 404);
+        $data = $request->validate(['answer' => 'required|string|max:10000']);
+
+        $last = Questions::answer($question, $request->user(), $data['answer']);
+
+        return back()->with('success', $last ? 'Respondidas todas: las respuestas van a la tarea.' : 'Respondida.');
     }
 }

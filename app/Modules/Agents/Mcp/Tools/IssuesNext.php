@@ -12,6 +12,7 @@ use App\Modules\Issues\Models\Issue;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Review\Models\Delivery;
 use App\Modules\Review\Support\Criteria;
+use App\Modules\Review\Support\Questions;
 use App\Modules\Workspaces\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -107,6 +108,8 @@ class IssuesNext extends Tool
             ],
             'acceptance_criteria' => Criteria::of($issue),
             'appetite' => $issue->appetite,
+            // Questions asked on this issue and what the humans answered.
+            'questions' => Questions::of($issue),
             'last_review' => ($last = Delivery::query()->where('issue_id', $issue->id)->where('status', Delivery::RETURNED)->latest('id')->first())
                 ? ['returned_by' => $last->decider?->name, 'feedback' => $last->feedback, 'at' => $last->decided_at?->toIso8601String()]
                 : null,

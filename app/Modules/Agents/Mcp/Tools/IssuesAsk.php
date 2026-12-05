@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Agents\Mcp\Tools;
 
 use App\Core\Mcp\ResolvesWorkspace;
-use App\Modules\Agents\Support\WhoAnswers;
 use App\Modules\Issues\Mcp\Tools\ResolvesIssueRefs;
-use App\Modules\Issues\Models\Comment;
 use App\Modules\Issues\Models\Issue;
+use App\Modules\Review\Support\Questions;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -22,7 +20,9 @@ use Laravel\Mcp\Server\Tool;
     .'(never shown to the client), marks the issue "waiting for reply" and makes sure the person who '
     .'assigned it (or the creator, or the workspace admins) gets it in their inbox. issues-next will not '
     .'hand you this issue again until a human teammate answers; then it comes back with the answer in its '
-    .'comments. Use it for decisions you should not take alone. Pass `identifier` (e.g. "LAM-275").'
+    .'comments. Use it for decisions you should not take alone. Pass `identifier` (e.g. "LAM-275"). '
+    .'Several decisions? Send them as `questions` (one item each, with `options` if you see them): the '
+    .'human answers them one by one in "Para decidir" and the answers come back together.'
 )]
 class IssuesAsk extends Tool
 {
@@ -38,7 +38,11 @@ class IssuesAsk extends Tool
 
         $validator = Validator::make($request->all(), [
             'identifier' => 'required|string|max:255',
-            'question' => 'required|string|max:10000',
+            'question' => 'required_without:questions|nullable|string|max:10000',
+            'questions' => 'required_without:question|nullable|array|max:30',
+            'questions.*.text' => 'required|string|max:5000',
+            'questions.*.options' => 'nullable|array|max:6',
+            'questions.*.options.*' => 'string|max:300',
         ]);
         if ($validator->fails()) {
             return Response::error($validator->errors()->first());
@@ -52,18 +56,9 @@ class IssuesAsk extends Tool
         $issue = Issue::query()->with('team:id,key')->findOrFail($issue->getKey());
         $user = auth()->user();
 
-        $notified = DB::transaction(function () use ($issue, $user, $data): array {
-            Comment::query()->create([
-                'issue_id' => $issue->id,
-                'user_id' => $user->getKey(),
-                'body' => $data['question'],
-                'visibility' => 'internal',
-                'is_question' => true,
-            ]);
-            $issue->forceFill(['waiting_reply_since' => now()])->saveQuietly();
-
-            return WhoAnswers::subscribe($issue, (int) $user->getKey());
-        });
+        $items = $data['questions'] ?? [['text' => (string) $data['question']]];
+        $asked = Questions::ask($issue, $user, $items);
+        $notified = $asked['notified'];
 
         $identifier = $issue->identifier();
 
@@ -71,7 +66,8 @@ class IssuesAsk extends Tool
             'identifier' => $identifier,
             'waiting' => true,
             'notified' => $notified,
-            'summary' => "Pregunta enviada en {$identifier}".($notified !== [] ? ' a '.implode(', ', $notified) : '')
+            'questions' => count($asked['questions']),
+            'summary' => (count($asked['questions']) === 1 ? 'Pregunta enviada' : count($asked['questions']).' preguntas enviadas')." en {$identifier}".($notified !== [] ? ' a '.implode(', ', $notified) : '')
                 .'. Te devolveré esta tarea con issues-next cuando respondan; mientras, pide otra.',
         ]);
     }
@@ -80,7 +76,11 @@ class IssuesAsk extends Tool
     {
         return [
             'identifier' => $schema->string()->description('Issue id, e.g. "LAM-275".')->required(),
-            'question' => $schema->string()->description('Your question, in Spanish, self-contained: what you need decided and the options you see.')->required(),
+            'question' => $schema->string()->description('One question, in Spanish, self-contained: what you need decided and the options you see.'),
+            'questions' => $schema->array()->items($schema->object([
+                'text' => $schema->string()->required(),
+                'options' => $schema->array()->items($schema->string()),
+            ]))->description('Several questions at once, each self-contained, in Spanish. Use instead of `question`.'),
             'workspace_slug' => $schema->string(),
         ];
     }

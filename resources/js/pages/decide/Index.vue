@@ -9,6 +9,8 @@ import {
 } from 'lucide-vue-next';
 import { ref } from 'vue';
 import DeliveryCard from '@/components/review/DeliveryCard.vue';
+import QuestionsPanel from '@/components/review/QuestionsPanel.vue';
+import type { Question as QuestionItem } from '@/components/review/QuestionsPanel.vue';
 import type { Delivery } from '@/components/review/types';
 import { Button } from '@/components/ui/button';
 
@@ -17,6 +19,7 @@ type Question = {
     title: string;
     asked_by: string | null;
     question: string | null;
+    items: QuestionItem[];
     since: string | null;
 };
 
@@ -102,7 +105,9 @@ function hours(h: number | null): string {
 }
 
 const total =
-    props.questions.length + props.reviews.length + props.comparisons.length;
+    props.questions.reduce((n, q) => n + Math.max(1, q.items.length), 0) +
+    props.reviews.length +
+    props.comparisons.length;
 </script>
 
 <template>
@@ -183,25 +188,42 @@ const total =
                         <MessageCircleQuestion class="size-4" /> Preguntas
                         esperando respuesta
                     </h2>
-                    <Link
+                    <article
                         v-for="q in questions"
                         :key="q.identifier"
-                        :href="`/issues/${q.identifier}`"
-                        class="block rounded-xl border border-brand/40 p-3 hover:bg-accent"
+                        class="rounded-xl border border-brand/40 p-3"
+                        :data-test="`questions-${q.identifier}`"
                     >
-                        <div
-                            class="flex items-center gap-2 text-[12px] text-muted-foreground"
+                        <Link
+                            :href="`/issues/${q.identifier}`"
+                            class="flex items-center gap-2 text-[12.5px] text-muted-foreground hover:underline"
                         >
                             <Bot class="size-3.5" /> {{ q.asked_by }} ·
                             <span class="font-mono">{{ q.identifier }}</span>
-                            {{ q.title }}
-                        </div>
-                        <p
-                            class="mt-1 line-clamp-3 text-[14px] whitespace-pre-line"
+                            <span class="truncate text-foreground">{{
+                                q.title
+                            }}</span>
+                            <span
+                                v-if="q.items.length > 1"
+                                class="ml-auto shrink-0"
+                                >{{ q.items.length }} preguntas</span
+                            >
+                        </Link>
+                        <QuestionsPanel
+                            v-if="q.items.length"
+                            class="mt-2"
+                            bare
+                            :questions="q.items"
+                            :can-answer="can_decide"
+                        />
+                        <Link
+                            v-else
+                            :href="`/issues/${q.identifier}`"
+                            class="mt-1 line-clamp-3 block text-[14px] whitespace-pre-line hover:underline"
                         >
                             {{ q.question }}
-                        </p>
-                    </Link>
+                        </Link>
+                    </article>
                 </section>
 
                 <!-- Variants side by side -->

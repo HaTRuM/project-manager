@@ -40,6 +40,7 @@ import ChangesPanel from '@/components/review/ChangesPanel.vue';
 import type { IssueChanges } from '@/components/review/ChangesPanel.vue';
 import type { IssueReview } from '@/components/review/IntentPanel.vue';
 import IntentPanel from '@/components/review/IntentPanel.vue';
+import QuestionsPanel from '@/components/review/QuestionsPanel.vue';
 import {
     Dialog,
     DialogClose,
@@ -691,6 +692,12 @@ function fmtBytes(bytes: number | null): string {
                             :description="issue.description"
                         />
                     </div>
+
+                    <QuestionsPanel
+                        v-if="review?.questions?.length"
+                        :questions="review.questions"
+                        :can-answer="review.can_decide"
+                    />
 
                     <!-- What the client sees in the portal (the description stays internal) -->
                     <section

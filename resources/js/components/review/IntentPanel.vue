@@ -4,10 +4,12 @@ import { Bot, GitCompareArrows, Plus, Target, X } from 'lucide-vue-next';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import DeliveryCard from './DeliveryCard.vue';
+import type { Question } from './QuestionsPanel.vue';
 import type { Delivery } from './types';
 
 export type IssueReview = {
     criteria: { id: number; text: string }[];
+    questions: Question[];
     appetite: 'tarde' | 'dia' | 'semana' | null;
     in_review: boolean;
     variant_label: string | null;
