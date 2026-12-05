@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Review\Http\Controllers;
 
+use App\Modules\Changes\Support\ChangeQueries;
 use App\Modules\Clients\Support\Toast;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Issues\Models\Issue;
@@ -65,6 +66,7 @@ final class DecideController
         $reviews = $pending->filter(fn (Delivery $d) => $d->issue->variant_label === null)
             ->map(fn (Delivery $d): array => [
                 'issue' => ['identifier' => $d->issue->identifier(), 'title' => $d->issue->title, 'appetite' => $d->issue->appetite],
+                'changes' => self::changesLine($d->issue, $ws),
             ] + DeliveryPresenter::present($d))->values();
 
         return Inertia::render('decide/Index', [
@@ -192,5 +194,22 @@ final class DecideController
         }
 
         return $ws;
+    }
+
+    /** One line of "what it touched" for a delivery, null without a linked PR. */
+    private static function changesLine(Issue $issue, Workspace $ws): ?array
+    {
+        if (ChangeQueries::prIdsForIssues([$issue->id]) === []) {
+            return null;
+        }
+        $c = ChangeQueries::forIssue($issue, $ws);
+
+        return [
+            'files' => $c['files'],
+            'modules' => array_slice(array_column($c['modules'], 'module'), 0, 4),
+            'untested' => $c['untested'],
+            'tests' => count($c['tests']),
+            'collisions' => count($c['collisions']),
+        ];
     }
 }

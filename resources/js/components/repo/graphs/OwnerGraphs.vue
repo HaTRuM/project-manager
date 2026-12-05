@@ -18,6 +18,8 @@ const props = defineProps<{
     ownerType: 'issue' | 'project' | 'milestone';
     ownerId: number;
     mapHref?: string | null;
+    // How to name the owner in the prompt for agents: "la tarea LAM-12".
+    promptTarget?: string | null;
 }>();
 
 const loading = ref(true);
@@ -56,18 +58,6 @@ const highlight = computed(() =>
           ]
         : [],
 );
-const emptyScope = computed(() => {
-    if (props.ownerType === 'project') {
-        return 'en este proyecto, sus hitos o sus tareas';
-    }
-
-    if (props.ownerType === 'milestone') {
-        return 'en este hito o sus tareas';
-    }
-
-    return 'en esta tarea';
-});
-
 function ownerLabel(graph: OwnerGraphSummary): string | null {
     if (graph.own || !graph.owner) {
         return null;
@@ -187,7 +177,11 @@ watch(
 </script>
 
 <template>
-    <section aria-labelledby="owner-graphs-title">
+    <!-- Graphs are optional now: no section at all when there are none. -->
+    <section
+        v-if="loading || error || graphs.length"
+        aria-labelledby="owner-graphs-title"
+    >
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2
                 id="owner-graphs-title"
@@ -215,16 +209,6 @@ watch(
         <p v-else-if="error" class="text-[12.5px] text-rose-400">
             No se pudieron cargar los grafos ({{ error }}).
         </p>
-
-        <div
-            v-else-if="!graphs.length"
-            class="rounded-md border border-dashed border-border px-3 py-4 text-[12.5px] text-muted-foreground"
-        >
-            Aún no hay grafos {{ emptyScope }}. Claude los adjunta por MCP con
-            <code class="font-mono text-[11.5px]">graphs-attach</code>: un grafo
-            <em>planificado</em> antes de programar y uno <em>implementado</em>
-            al terminar el trabajo.
-        </div>
 
         <template v-else-if="selected">
             <div

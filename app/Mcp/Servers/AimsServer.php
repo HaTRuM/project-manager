@@ -27,7 +27,7 @@ use Laravel\Mcp\Server\Tool;
     'ORIENT BEFORE ANY WRITE: call `current`. With several workspaces pass `workspace_slug` on '.
     "every call, or the first membership is used.\n\n".
     'Kebab-case tools: current, workspaces-list, issues-list, issues-create, issues-link, projects-list, '.
-    'cycles-create, inbox-list, search. Everything the web does has a tool per area: issues-*, projects-*, '.
+    'cycles-create, inbox-list, search. Each web area has tools: issues-*, projects-*, '.
     "cycles-*, teams-*, labels-*, clients-*, offers-*, views-*, workspace-*, graphs-* (graphs-attach).\n\n".
     'Issues are TEAMKEY-N (LAM-275), or pass `query` with title words. Cycles are (team_key, '.
     "number); 'me' is the caller.\n\n".
@@ -35,8 +35,8 @@ use Laravel\Mcp\Server\Tool;
     "Destructive or outward (email) tools preview first and act only with confirm: true.\n\n".
     'Interfaces: board-overview, board-issues, board-issue; issues-start. Agents: issues-next, issues-ask, '.
     'issues-submit (a human approves: reviews-decide).'."\n\n".
-    'DOCUMENT EVERY PROJECT, MILESTONE AND ISSUE: criteria, HTML plan (Mermaid, Chart.js), labels, '.
-    'code graph (planned, then implemented). See '.
+    'DOCUMENT EVERY PROJECT, MILESTONE AND ISSUE: criteria, HTML plan (Mermaid, Chart.js), labels; '.
+    'branch TEAMKEY-N (issues-changes); graph optional (planned/implemented). See '.
     'aims://guides/documentation, aims://guides/planning, aims://guides/diagrams, aims://guides/graphs, '.
     '`graphs-schema`.'
 )]

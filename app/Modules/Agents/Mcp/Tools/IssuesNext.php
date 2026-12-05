@@ -110,7 +110,7 @@ class IssuesNext extends Tool
             'last_review' => ($last = Delivery::query()->where('issue_id', $issue->id)->where('status', Delivery::RETURNED)->latest('id')->first())
                 ? ['returned_by' => $last->decider?->name, 'feedback' => $last->feedback, 'at' => $last->decided_at?->toIso8601String()]
                 : null,
-            'when_done' => 'Entrega con issues-submit (resumen, enlace de prueba y evidencia por criterio); no la marques como hecha tú.',
+            'when_done' => 'Trabaja en la rama `branch` (así la PR se enlaza sola y se ve qué tocó; revísalo con issues-changes). Entrega con issues-submit (resumen, enlace de prueba y evidencia por criterio); no la marques como hecha tú.',
             'branch' => $branch,
             'plan' => $plan ? ['format' => $plan->format, 'version' => $plan->version, 'content' => mb_substr((string) $plan->content, 0, 20000)] : null,
             'instructions' => [

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Integrations\Github;
 
+use App\Modules\Changes\Jobs\SyncPullRequestFiles;
 use App\Modules\Integrations\Github\Models\GithubBranch;
 use App\Modules\Integrations\Github\Models\GithubInstallation;
 use App\Modules\Integrations\Github\Models\GithubPullRequest;
@@ -337,7 +338,7 @@ final class GithubEventIngester
         $merged = (bool) ($pr['merged'] ?? false) || ($pr['merged_at'] ?? null) !== null;
         $state = (string) ($pr['state'] ?? 'open');
 
-        return GithubPullRequest::query()->updateOrCreate(
+        $row = GithubPullRequest::query()->updateOrCreate(
             ['github_id' => $githubId],
             [
                 'repo_id' => $repo->id,
@@ -366,6 +367,14 @@ final class GithubEventIngester
                 'merged_at' => $this->parseTimestamp($pr['merged_at'] ?? null),
             ],
         );
+
+        // Which files it touches feeds the change map; only re-read on new
+        // commits or the merge, not on labels or comments.
+        if (SyncPullRequestFiles::needed($row)) {
+            SyncPullRequestFiles::dispatch($row->id)->afterCommit();
+        }
+
+        return $row;
     }
 
     /**

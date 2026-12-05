@@ -1921,6 +1921,7 @@ watch(
                         owner-type="project"
                         :owner-id="project.id"
                         :map-href="`/map?project=${project.slug}`"
+                        :prompt-target="`el proyecto «${project.name}»`"
                     />
                 </div>
 

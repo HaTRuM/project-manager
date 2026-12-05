@@ -430,6 +430,68 @@ final class GithubAppService
     }
 
     /**
+     * Files a pull request touches, 100 per page up to GitHub's own limit
+     * of 3000. Null when GitHub can't be reached.
+     *
+     * @return array{files: list<array<string,mixed>>, truncated: bool}|null
+     */
+    public function listPullFiles(int $installationId, string $owner, string $repo, int $number): ?array
+    {
+        $token = $this->installationToken($installationId);
+        if ($token === null) {
+            return null;
+        }
+
+        $files = [];
+        for ($page = 1; $page <= 30; $page++) {
+            $response = $this->client($token)->get(self::API_BASE."/repos/{$owner}/{$repo}/pulls/{$number}/files", [
+                'per_page' => 100, 'page' => $page,
+            ]);
+            if (! $response->successful()) {
+                return $page === 1 ? null : ['files' => $files, 'truncated' => true];
+            }
+            $batch = $response->json();
+            if (! is_array($batch) || $batch === []) {
+                break;
+            }
+            array_push($files, ...array_values(array_filter($batch, 'is_array')));
+            if (count($batch) < 100) {
+                return ['files' => $files, 'truncated' => false];
+            }
+        }
+
+        return ['files' => $files, 'truncated' => count($files) >= 3000];
+    }
+
+    /**
+     * Pull requests updated recently (open and closed), newest first — for
+     * the one-off backfill of the change map.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function listRecentPulls(int $installationId, string $owner, string $repo, int $pages = 2): array
+    {
+        $token = $this->installationToken($installationId);
+        if ($token === null) {
+            return [];
+        }
+
+        $out = [];
+        for ($page = 1; $page <= $pages; $page++) {
+            $response = $this->client($token)->get(self::API_BASE."/repos/{$owner}/{$repo}/pulls", [
+                'state' => 'all', 'sort' => 'updated', 'direction' => 'desc', 'per_page' => 100, 'page' => $page,
+            ]);
+            $batch = $response->successful() ? $response->json() : null;
+            if (! is_array($batch) || $batch === []) {
+                break;
+            }
+            array_push($out, ...array_values(array_filter($batch, 'is_array')));
+        }
+
+        return $out;
+    }
+
+    /**
      * Constant-time HMAC-SHA256 verification of an `X-Hub-Signature-256`
      * webhook header against the configured webhook secret.
      */
