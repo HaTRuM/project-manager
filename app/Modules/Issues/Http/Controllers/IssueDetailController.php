@@ -6,6 +6,7 @@ namespace App\Modules\Issues\Http\Controllers;
 
 use App\Http\Controllers\ResourceFileController;
 use App\Models\Plan;
+use App\Modules\Changes\Support\ChangeQueries;
 use App\Modules\Clients\Models\SupportTicket;
 use App\Modules\Cycles\Models\Cycle;
 use App\Modules\Integrations\Github\Models\GithubBranch;
@@ -151,6 +152,9 @@ final class IssueDetailController
 
         return Inertia::render('issues/Show', [
             'review' => $review,
+            // Only when there is something to show: a linked PR.
+            'changes' => ChangeQueries::prIdsForIssues([$issue->id]) === [] ? null
+                : ChangeQueries::forIssue($issue, $workspace),
             'team' => [
                 'id' => $team->id,
                 'name' => $team->name,

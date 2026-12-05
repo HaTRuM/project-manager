@@ -36,6 +36,8 @@ import StatusPicker from '@/components/repo/issues/StatusPicker.vue';
 import SupportTicketPanel from '@/components/repo/issues/SupportTicketPanel.vue';
 import type { SupportTicketInfo } from '@/components/repo/issues/SupportTicketPanel.vue';
 import StatusIcon from '@/components/repo/StatusIcon.vue';
+import ChangesPanel from '@/components/review/ChangesPanel.vue';
+import type { IssueChanges } from '@/components/review/ChangesPanel.vue';
 import type { IssueReview } from '@/components/review/IntentPanel.vue';
 import IntentPanel from '@/components/review/IntentPanel.vue';
 import {
@@ -249,6 +251,7 @@ const props = defineProps<{
     activities?: Activity[];
     relations?: Relations;
     review?: IssueReview;
+    changes?: IssueChanges | null;
 }>();
 
 type FeedItem =
@@ -717,6 +720,8 @@ function fmtBytes(bytes: number | null): string {
                         :identifier="issue.identifier"
                         :review="review"
                     />
+
+                    <ChangesPanel v-if="changes" :changes="changes" />
 
                     <!-- Plan (uploaded by Claude via MCP) -->
                     <section class="mt-10">

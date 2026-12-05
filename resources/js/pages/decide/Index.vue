@@ -22,6 +22,13 @@ type Question = {
 
 type Review = Delivery & {
     issue: { identifier: string; title: string; appetite: string | null };
+    changes: {
+        files: number;
+        modules: string[];
+        untested: boolean;
+        tests: number;
+        collisions: number;
+    } | null;
 };
 
 type Variant = {
@@ -348,6 +355,33 @@ const total =
                             >
                                 Apetito: {{ appetiteLabel[r.issue.appetite] }}
                             </p>
+                            <Link
+                                v-if="r.changes"
+                                :href="`/issues/${r.issue.identifier}`"
+                                class="mb-2 flex flex-wrap items-center gap-x-2 text-[12px] text-muted-foreground hover:underline"
+                                data-test="review-changes"
+                            >
+                                <span
+                                    >Tocó {{ r.changes.files }} ficheros ·
+                                    <span class="font-mono">{{
+                                        r.changes.modules.join(', ')
+                                    }}</span></span
+                                >
+                                <span
+                                    v-if="r.changes.untested"
+                                    class="text-rose-600 dark:text-rose-400"
+                                    >sin tests</span
+                                >
+                                <span v-else-if="r.changes.tests"
+                                    >{{ r.changes.tests }} tests</span
+                                >
+                                <span
+                                    v-if="r.changes.collisions"
+                                    class="font-medium text-brand"
+                                    >choca con
+                                    {{ r.changes.collisions }} PR</span
+                                >
+                            </Link>
                             <DeliveryCard
                                 :delivery="r"
                                 :can-decide="can_decide"

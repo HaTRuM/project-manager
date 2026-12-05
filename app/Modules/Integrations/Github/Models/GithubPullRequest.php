@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Integrations\Github\Models;
 
+use App\Modules\Changes\Models\PullRequestFile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class GithubPullRequest extends Model
 {
@@ -49,7 +51,15 @@ final class GithubPullRequest extends Model
         'opened_at' => 'datetime',
         'closed_at' => 'datetime',
         'merged_at' => 'datetime',
+        'files_synced_at' => 'datetime',
+        'files_synced_merged' => 'boolean',
+        'files_truncated' => 'boolean',
     ];
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(PullRequestFile::class, 'pull_request_id');
+    }
 
     public function repo(): BelongsTo
     {
