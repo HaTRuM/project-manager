@@ -45,7 +45,7 @@ final class Questions
             Comment::query()->create([
                 'issue_id' => $issue->id,
                 'user_id' => $by->id,
-                'body' => (count($created) === 1 ? "❓ Pregunta:\n" : '❓ '.count($created)." preguntas:\n").$lines,
+                'body' => (count($created) === 1 ? "Pregunta:\n" : count($created)." preguntas:\n").$lines,
                 'visibility' => 'internal',
                 'is_question' => true,
             ]);
@@ -75,7 +75,7 @@ final class Questions
             $round = IssueQuestion::query()->where('issue_id', $q->issue_id)
                 ->whereNotNull('answered_at')->whereNull('reported_at')->orderBy('position')->get();
             IssueQuestion::query()->whereIn('id', $round->pluck('id'))->update(['reported_at' => now()]);
-            $body = "✅ Respuestas:\n".$round->map(fn (IssueQuestion $r) => "{$r->position}. {$r->body}\n→ {$r->answer}")->implode("\n\n");
+            $body = "Respuestas:\n".$round->map(fn (IssueQuestion $r) => "{$r->position}. {$r->body}\n→ {$r->answer}")->implode("\n\n");
             Comment::query()->create([
                 'issue_id' => $q->issue_id,
                 'user_id' => $by->id,

@@ -59,10 +59,10 @@ it('lets an agent ask several questions that a human answers one by one', functi
     $this->actingAs($this->owner)->post("/questions/{$q1->id}/answer", ['answer' => 'TPV'])->assertRedirect();
     // One answered: still waiting, no answers comment yet.
     expect($this->issue->fresh()->waiting_reply_since)->not->toBeNull()
-        ->and(Comment::query()->where('body', 'like', '✅%')->exists())->toBeFalse();
+        ->and(Comment::query()->where('body', 'like', 'Respuestas:%')->exists())->toBeFalse();
 
     $this->actingAs($this->owner)->post("/questions/{$q2->id}/answer", ['answer' => 'Solo Admin'])->assertRedirect();
-    $comment = Comment::query()->where('body', 'like', '✅%')->first();
+    $comment = Comment::query()->where('body', 'like', 'Respuestas:%')->first();
     expect($comment->body)->toContain('→ TPV')->toContain('→ Solo Admin')
         ->and($this->issue->fresh()->waiting_reply_since)->toBeNull();
 
@@ -96,7 +96,7 @@ it('sends a changed answer back again', function () {
     $this->actingAs($this->owner)->post("/questions/{$q->id}/answer", ['answer' => 'Rojo']);
     $this->actingAs($this->owner)->post("/questions/{$q->id}/answer", ['answer' => 'Azul']);
 
-    expect(Comment::query()->where('body', 'like', '✅%')->pluck('body')->last())->toContain('→ Azul');
+    expect(Comment::query()->where('body', 'like', 'Respuestas:%')->pluck('body')->last())->toContain('→ Azul');
 });
 
 it('does not let another workspace answer', function () {

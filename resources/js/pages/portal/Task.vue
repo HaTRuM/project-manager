@@ -144,8 +144,8 @@ function submit(): void {
                 class="text-[13px]"
                 :class="
                     d.client_verdict === 'approved'
-                        ? 'text-emerald-600'
-                        : 'text-rose-600'
+                        ? 'text-success'
+                        : 'text-destructive'
                 "
             >
                 {{
@@ -166,7 +166,7 @@ function submit(): void {
                 <div class="flex flex-wrap gap-2">
                     <button
                         type="button"
-                        class="min-h-10 rounded-lg bg-emerald-600 px-4 text-[13.5px] font-medium text-white disabled:opacity-50"
+                        class="min-h-10 rounded-lg bg-success px-4 text-[13.5px] font-medium text-white disabled:opacity-50"
                         :disabled="verdictForm.processing"
                         @click="sendVerdict(d, 'approved')"
                     >
@@ -187,7 +187,7 @@ function submit(): void {
                 </div>
                 <p
                     v-if="verdictForm.errors.note"
-                    class="text-[12px] text-rose-500"
+                    class="text-[12px] text-destructive"
                 >
                     {{ verdictForm.errors.note }}
                 </p>

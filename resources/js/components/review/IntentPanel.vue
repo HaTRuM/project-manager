@@ -146,7 +146,7 @@ const history = computed(() =>
             </h3>
             <span
                 v-if="review.in_review"
-                class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400"
+                class="rounded bg-warning/15 px-1.5 py-0.5 text-[11px] font-medium text-warning"
                 >En revisión</span
             >
             <Link
@@ -240,7 +240,7 @@ const history = computed(() =>
                         class="rounded-full border px-2 py-0.5 text-[12px] hover:bg-accent"
                         :class="
                             review.comparison.decision?.chosen === v.label
-                                ? 'border-emerald-500 text-emerald-600'
+                                ? 'border-success text-success'
                                 : 'border-border'
                         "
                     >
@@ -358,7 +358,7 @@ const history = computed(() =>
         <!-- Deliveries -->
         <div
             v-if="current"
-            class="mt-5 rounded-lg border border-amber-500/40 p-3"
+            class="mt-5 rounded-lg border border-warning/40 p-3"
         >
             <div class="mb-2 flex items-center gap-1.5 text-[13px] font-medium">
                 <Bot class="size-4" /> Entrega por revisar

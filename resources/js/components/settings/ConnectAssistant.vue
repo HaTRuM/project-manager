@@ -327,10 +327,7 @@ function copyEndpoint() {
                 data-test="connect-assistant-prompt"
                 >{{ prompt }}</pre
             >
-            <p
-                v-if="token"
-                class="text-[12px] text-amber-600 dark:text-amber-400"
-            >
+            <p v-if="token" class="text-[12px] text-warning">
                 El prompt lleva el token y no se volverá a mostrar. Cópialo
                 ahora; si lo pierdes, revócalo y genera otro.
             </p>

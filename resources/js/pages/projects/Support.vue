@@ -53,7 +53,7 @@ const form = useForm({
 
 const snippet = computed(() =>
     props.widget
-        ? `<script src="${props.widget.script_url}"\n        data-key="${props.widget.public_key}"\n        data-app-version="1.0.0" async><\/script>`
+        ? `<script src="${props.widget.script_url}"\n data-key="${props.widget.public_key}"\n data-app-version="1.0.0" async><\/script>`
         : '',
 );
 
@@ -277,7 +277,7 @@ async function copy(text: string, what: string): Promise<void> {
                     </p>
                     <div
                         v-if="widget.secret"
-                        class="rounded-md border border-amber-500/40 bg-amber-500/10 p-2"
+                        class="rounded-md border border-warning/40 bg-warning/10 p-2"
                     >
                         <p class="mb-1 font-medium">
                             Clave de firma: cópiala ahora, no se volverá a

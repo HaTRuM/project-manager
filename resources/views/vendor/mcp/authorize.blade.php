@@ -13,7 +13,7 @@
     $nonce = \Illuminate\Support\Facades\Vite::cspNonce();
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark']) style="{{ \App\Core\Theme\Theme::style() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,11 +30,11 @@
 
     <style>
         html {
-            background-color: hsl(40 23% 98%);
+            background-color: var(--t-paper-light);
         }
 
         html.dark {
-            background-color: hsl(30 6% 10%);
+            background-color: var(--t-paper-dark);
         }
     </style>
 

@@ -206,7 +206,7 @@ watch(
             Cargando grafos…
         </p>
 
-        <p v-else-if="error" class="text-[12.5px] text-rose-400">
+        <p v-else-if="error" class="text-[12.5px] text-destructive">
             No se pudieron cargar los grafos ({{ error }}).
         </p>
 
@@ -278,7 +278,7 @@ watch(
                     :class="[
                         'inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] transition-colors disabled:opacity-50',
                         impact
-                            ? 'border-amber-500/40 bg-amber-500/10 text-foreground'
+                            ? 'border-warning/40 bg-warning/10 text-foreground'
                             : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground',
                     ]"
                     @click="toggleImpact"
@@ -295,7 +295,7 @@ watch(
             </div>
 
             <div class="h-[420px] lg:h-[520px]">
-                <p v-if="graphError" class="text-[12.5px] text-rose-400">
+                <p v-if="graphError" class="text-[12.5px] text-destructive">
                     No se pudo cargar el grafo ({{ graphError }}).
                 </p>
                 <div
@@ -312,7 +312,7 @@ watch(
                 />
             </div>
 
-            <p v-if="impactError" class="mt-2 text-[12.5px] text-rose-400">
+            <p v-if="impactError" class="mt-2 text-[12.5px] text-destructive">
                 No se pudo cargar el impacto ({{ impactError }}).
             </p>
 
@@ -411,13 +411,11 @@ watch(
                             v-for="change in impact.signature_changes"
                             :key="change.key"
                         >
-                            <span class="text-rose-400 line-through">{{
+                            <span class="text-destructive line-through">{{
                                 change.from
                             }}</span>
                             <br />
-                            <span class="text-emerald-500">{{
-                                change.to
-                            }}</span>
+                            <span class="text-success">{{ change.to }}</span>
                         </li>
                     </ul>
                 </div>

@@ -55,7 +55,7 @@ final class Metrics
             'approved' => $approvedCount,
             'first_pass_rate' => $approvedCount > 0 ? round($firstPass / $approvedCount * 100) : null,
             'avg_rounds' => $approvedCount > 0 ? round($returns->avg() + 1, 1) : null,
-            'median_hours_to_decision' => $hours->isNotEmpty() ? round($hours[intdiv($hours->count(), 2)], 1) : null,
+            'median_hours_to_decision' => $hours->count() >= 3 ? round($hours[intdiv($hours->count(), 2)], 1) : null,
             'reopened_after_done' => $reopened,
             'pending_review' => Delivery::query()->where('status', Delivery::SUBMITTED)
                 ->whereHas('issue', fn ($q) => $q->where('workspace_id', $workspace->id)
@@ -70,7 +70,8 @@ final class Metrics
         }
 
         return "Últimos {$m['days']} días: {$m['approved']} entregas aprobadas, {$m['first_pass_rate']}% a la primera, "
-            ."{$m['avg_rounds']} vueltas de media, mediana de {$m['median_hours_to_decision']} h de la intención a la decisión, "
+            ."{$m['avg_rounds']} vueltas de media, "
+            .($m['median_hours_to_decision'] !== null ? "mediana de {$m['median_hours_to_decision']} h de la intención a la decisión, " : '')
             ."{$m['reopened_after_done']} reabiertas tras darse por hechas. Pendientes de revisión: {$m['pending_review']}.";
     }
 }

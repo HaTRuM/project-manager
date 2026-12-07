@@ -30,7 +30,7 @@ const STATUS: Record<PlanRow['status'], { label: string; class: string }> = {
     ready: { label: 'Listo para empezar', class: 'bg-primary/10 text-primary' },
     in_progress: {
         label: 'En curso',
-        class: 'bg-[#d97706]/15 text-[#b45309] dark:text-[#f2b35c]',
+        class: 'bg-warning/15 text-warning ',
     },
     blocked: { label: 'Bloqueado', class: 'bg-muted text-muted-foreground' },
     done: {
@@ -103,7 +103,9 @@ function why(b: { title: string; status: string }): string {
                             {{ summary.rejected }}
                         </div>
                         <div class="text-[12px] text-muted-foreground">
-                            paquetes
+                            {{
+                                summary.rejected === 1 ? 'paquete' : 'paquetes'
+                            }}
                         </div>
                     </div>
                 </div>
@@ -169,8 +171,10 @@ function why(b: { title: string; status: string }): string {
                                 >
                             </div>
                             <div
-                                v-if="p.blocked_by.length"
-                                class="mt-0.5 text-[12px] text-amber-700 dark:text-amber-400"
+                                v-if="
+                                    p.blocked_by.length && p.status !== 'done'
+                                "
+                                class="mt-0.5 text-[12px] text-warning"
                             >
                                 Espera a: {{ p.blocked_by.map(why).join(', ') }}
                             </div>

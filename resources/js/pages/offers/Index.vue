@@ -84,9 +84,24 @@ function create(): void {
                             >Borrador</span
                         >
                         <span v-else class="text-[12px] text-muted-foreground"
-                            >{{ o.counts.accepted }} aceptados ·
-                            {{ o.counts.pending }} pendientes ·
-                            {{ o.counts.rejected }} rechazados</span
+                            >{{ o.counts.accepted }}
+                            {{
+                                o.counts.accepted === 1
+                                    ? 'aceptado'
+                                    : 'aceptados'
+                            }},
+                            {{ o.counts.pending }}
+                            {{
+                                o.counts.pending === 1
+                                    ? 'pendiente'
+                                    : 'pendientes'
+                            }},
+                            {{ o.counts.rejected }}
+                            {{
+                                o.counts.rejected === 1
+                                    ? 'rechazado'
+                                    : 'rechazados'
+                            }}</span
                         >
                         <span class="ml-auto text-right tabular-nums">
                             <span

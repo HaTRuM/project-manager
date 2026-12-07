@@ -111,11 +111,11 @@ function ago(iso: string | null): string {
             <span
                 class="rounded px-1.5 py-0.5 text-[11px] font-medium"
                 :class="{
-                    'bg-amber-500/15 text-amber-600 dark:text-amber-400':
+                    'bg-warning/15 text-warning':
                         delivery.status === 'submitted',
-                    'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400':
+                    'bg-success/15 text-success':
                         delivery.status === 'approved',
-                    'bg-rose-500/15 text-rose-600 dark:text-rose-400':
+                    'bg-destructive/15 text-destructive':
                         delivery.status === 'returned',
                     'bg-muted': delivery.status === 'superseded',
                 }"
@@ -126,9 +126,7 @@ function ago(iso: string | null): string {
                 {{ delivery.submitted_by.name }}
             </span>
             <span>· {{ ago(delivery.submitted_at) }}</span>
-            <span
-                v-if="delivery.shared_with_client"
-                class="text-sky-600 dark:text-sky-400"
+            <span v-if="delivery.shared_with_client" class="text-info"
                 >· la ve el cliente</span
             >
             <span
@@ -136,8 +134,8 @@ function ago(iso: string | null): string {
                 class="font-medium"
                 :class="
                     delivery.client_verdict === 'approved'
-                        ? 'text-emerald-600'
-                        : 'text-rose-600'
+                        ? 'text-success'
+                        : 'text-destructive'
                 "
                 >· cliente:
                 {{
@@ -173,9 +171,12 @@ function ago(iso: string | null): string {
             >
                 <CircleCheck
                     v-if="e.met"
-                    class="mt-0.5 size-4 shrink-0 text-emerald-500"
+                    class="mt-0.5 size-4 shrink-0 text-success"
                 />
-                <CircleX v-else class="mt-0.5 size-4 shrink-0 text-rose-500" />
+                <CircleX
+                    v-else
+                    class="mt-0.5 size-4 shrink-0 text-destructive"
+                />
                 <div class="min-w-0">
                     <div>{{ e.criterion }}</div>
                     <div
@@ -252,7 +253,7 @@ function ago(iso: string | null): string {
                 />
                 <p
                     v-if="returnForm.errors.feedback"
-                    class="text-[12px] text-rose-500"
+                    class="text-[12px] text-destructive"
                 >
                     {{ returnForm.errors.feedback }}
                 </p>

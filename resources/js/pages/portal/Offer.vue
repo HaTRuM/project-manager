@@ -130,7 +130,7 @@ function date(iso: string): string {
                         v-for="r in p.requires"
                         :key="r.id"
                         class="inline-flex items-center gap-1"
-                        :class="r.status === 'accepted' ? '' : 'text-amber-600'"
+                        :class="r.status === 'accepted' ? '' : 'text-warning'"
                         ><Link2 class="size-3.5" /> Requiere «{{
                             r.title
                         }}»</span

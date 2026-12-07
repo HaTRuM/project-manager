@@ -108,9 +108,7 @@ const stateLabel: Record<string, string> = {
         <div
             class="mt-3 flex items-center gap-1.5 text-[13px]"
             :class="
-                changes.untested
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-muted-foreground'
+                changes.untested ? 'text-destructive' : 'text-muted-foreground'
             "
         >
             <template v-if="changes.untested">
