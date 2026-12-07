@@ -7,6 +7,9 @@ namespace App\Modules\Review;
 use App\Core\Contracts\ModuleManifest;
 use App\Core\Contracts\ProvidesMcpTools;
 use App\Modules\Review\Mcp\Tools\DecisionsRecord;
+use App\Modules\Review\Mcp\Tools\IdeasDecide;
+use App\Modules\Review\Mcp\Tools\IdeasList;
+use App\Modules\Review\Mcp\Tools\IdeasPropose;
 use App\Modules\Review\Mcp\Tools\IssuesSubmit;
 use App\Modules\Review\Mcp\Tools\MetricsGet;
 use App\Modules\Review\Mcp\Tools\QuestionsAnswer;
@@ -68,6 +71,9 @@ final class ReviewModuleManifest implements ModuleManifest, ProvidesMcpTools
             MetricsGet::class,
             QuestionsList::class,
             QuestionsAnswer::class,
+            IdeasPropose::class,
+            IdeasList::class,
+            IdeasDecide::class,
         ];
     }
 }

@@ -27,5 +27,6 @@ Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
     Route::post('issues/{identifier}/criteria', [DecideController::class, 'criteria'])->name('issues.criteria');
     Route::post('issues/{identifier}/variants', [DecideController::class, 'variants'])->name('issues.variants');
     Route::post('issues/{identifier}/decision', [DecideController::class, 'decide'])->name('issues.decision');
+    Route::post('ideas/{identifier}/decide', [DecideController::class, 'idea'])->name('ideas.decide');
     Route::post('questions/{question}/answer', [DecideController::class, 'answer'])->name('questions.answer');
 });

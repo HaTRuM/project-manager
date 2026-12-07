@@ -13,6 +13,7 @@ use App\Modules\Review\Models\IssueQuestion;
 use App\Modules\Review\Support\Criteria;
 use App\Modules\Review\Support\DeliveryPresenter;
 use App\Modules\Review\Support\EvidenceMedia;
+use App\Modules\Review\Support\Ideas;
 use App\Modules\Review\Support\Metrics;
 use App\Modules\Review\Support\Questions;
 use App\Modules\Review\Support\ReviewService;
@@ -81,8 +82,12 @@ final class DecideController
                 'changes' => self::changesLine($d->issue, $ws),
             ] + DeliveryPresenter::present($d))->values();
 
+        $ideas = Ideas::pending($ws)->with(['team:id,key', 'workflowState', 'labels', 'project:id,name', 'creator:id,name,is_agent'])
+            ->orderBy('created_at')->limit(50)->get()->map(fn (Issue $i) => Ideas::present($i))->values();
+
         return Inertia::render('decide/Index', [
             'questions' => $questions,
+            'ideas' => $ideas,
             'reviews' => $reviews,
             'comparisons' => $comparisons,
             'metrics' => Metrics::for($ws),
@@ -235,5 +240,28 @@ final class DecideController
         $last = Questions::answer($question, $request->user(), $data['answer']);
 
         return back()->with('success', $last ? 'Respondidas todas: las respuestas van a la tarea.' : 'Respondida.');
+    }
+
+    public function idea(Request $request, string $identifier): RedirectResponse
+    {
+        WorkspaceRole::ensureEditor($this->workspace());
+        $issue = $this->issue($identifier);
+        abort_unless(Ideas::isIdea($issue) && $issue->workflowState?->type === 'triage', 404);
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['tarea', 'historia', 'descartar'])],
+            'reason' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        if ($data['decision'] === 'descartar') {
+            Ideas::discard($issue, $request->user(), $data['reason'] ?? null);
+            Toast::success("{$issue->identifier()} descartada.");
+        } else {
+            Ideas::accept($issue, $request->user(), $data['decision']);
+            Toast::success($data['decision'] === 'historia'
+                ? "{$issue->identifier()} entra como historia de usuario, en el backlog."
+                : "{$issue->identifier()} entra como tarea, en pendiente.");
+        }
+
+        return back();
     }
 }
