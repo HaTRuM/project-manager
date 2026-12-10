@@ -21,6 +21,12 @@ final class PortalScope
         return app('portal.client');
     }
 
+    /** The contact the portal is shown to; 0 in a preview of a client without contacts. */
+    public static function viewerId(): int
+    {
+        return (int) app('portal.viewer_id');
+    }
+
     /** @return Builder<Project> */
     public static function projects(): Builder
     {

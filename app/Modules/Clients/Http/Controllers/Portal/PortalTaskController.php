@@ -18,7 +18,7 @@ use Inertia\Response;
 
 final class PortalTaskController
 {
-    public function show(Request $request, string $identifier): Response
+    public function show(string $identifier): Response
     {
         $issue = PortalScope::issueByIdentifier($identifier);
         $issue->load([
@@ -37,7 +37,7 @@ final class PortalTaskController
             ->with('user:id,name,client_id')
             ->orderBy('created_at')
             ->get()
-            ->map(fn (Comment $c) => PortalPresenter::comment($c, (int) $request->user()->id));
+            ->map(fn (Comment $c) => PortalPresenter::comment($c, PortalScope::viewerId()));
 
         // Only deliveries a teammate chose to show; no evidence notes or reviewer feedback.
         $deliveries = Delivery::query()

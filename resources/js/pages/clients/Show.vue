@@ -3,6 +3,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     Building2,
+    Eye,
     FolderKanban,
     Mail,
     User,
@@ -93,6 +94,10 @@ function toggleArchive(): void {
     router.post(`${base}/archive`, {}, { preserveScroll: true });
 }
 
+function viewAsClient(): void {
+    router.post(`${base}/preview`);
+}
+
 function formatDate(iso: string): string {
     return new Date(iso).toLocaleDateString('es-ES', {
         day: 'numeric',
@@ -126,15 +131,26 @@ function formatDate(iso: string): string {
                 class="rounded bg-muted px-1.5 text-[11px] text-muted-foreground"
                 >Archivado</span
             >
-            <Button
-                v-if="can_manage"
-                variant="ghost"
-                size="sm"
-                class="ml-auto h-7"
-                @click="toggleArchive"
-            >
-                {{ client.archived ? 'Reactivar' : 'Archivar' }}
-            </Button>
+            <div v-if="can_manage" class="ml-auto flex items-center gap-2">
+                <Button
+                    v-if="!client.archived"
+                    variant="outline"
+                    size="sm"
+                    class="h-7"
+                    data-test="view-as-client"
+                    @click="viewAsClient"
+                >
+                    <Eye class="size-3.5" /> Ver como cliente
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    class="h-7"
+                    @click="toggleArchive"
+                >
+                    {{ client.archived ? 'Reactivar' : 'Archivar' }}
+                </Button>
+            </div>
         </header>
 
         <div
