@@ -111,3 +111,18 @@ it('only decides on pending ideas', function () {
     $plain = makeIssue($this->f['team'], $this->ws, $this->f['states']['Triage'], ['creator_user_id' => $this->owner->id]);
     $this->actingAs($this->owner)->post("/ideas/{$plain->identifier()}/decide", ['decision' => 'tarea'])->assertNotFound();
 });
+
+it('hides ideas from the client until they are accepted', function () {
+    $f = makeClientFixture();
+    $new = fn (string $title) => Ideas::propose($f['workspace'], $f['project'], $f['team'], $f['user'], $title, 'Porque lo piden en soporte.', 'tarea');
+    [$pending, $discarded, $accepted] = [$new('Idea pendiente'), $new('Idea descartada'), $new('Idea aceptada')];
+    Ideas::discard($discarded, $f['user'], 'No');
+    Ideas::accept($accepted, $f['user'], 'tarea');
+
+    $this->actingAs($f['contact']);
+    $this->get("/portal/proyectos/{$f['project']->slug}")->assertOk()
+        ->assertDontSee('Idea pendiente')->assertDontSee('Idea descartada')->assertSee('Idea aceptada');
+    $this->get("/portal/tareas/{$pending->identifier()}")->assertNotFound();
+    $this->get("/portal/tareas/{$discarded->identifier()}")->assertNotFound();
+    $this->get("/portal/tareas/{$accepted->identifier()}")->assertOk();
+});

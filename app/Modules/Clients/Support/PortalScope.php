@@ -7,6 +7,7 @@ namespace App\Modules\Clients\Support;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Projects\Models\Project;
+use App\Modules\Review\Support\Ideas;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -41,7 +42,11 @@ final class PortalScope
             ->whereNull('archived_at')
             ->whereNull('deleted_at')
             // Variants are internal trials: the client sees the intent only.
-            ->whereNull('variant_label');
+            ->whereNull('variant_label')
+            // Ideas are internal until someone accepts them; discarded ones stay internal.
+            ->whereNot(fn ($q) => $q
+                ->whereHas('labels', fn ($l) => $l->withoutGlobalScopes()->where('name', Ideas::LABEL))
+                ->whereHas('workflowState', fn ($w) => $w->whereIn('type', ['triage', 'canceled'])));
     }
 
     public static function issueByIdentifier(string $identifier): Issue
