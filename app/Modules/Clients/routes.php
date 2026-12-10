@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Clients\Http\Controllers\ClientContactController;
 use App\Modules\Clients\Http\Controllers\ClientController;
 use App\Modules\Clients\Http\Controllers\ClientInvitationController;
+use App\Modules\Clients\Http\Controllers\ClientPreviewController;
 use App\Modules\Clients\Http\Controllers\ClientProjectController;
 use App\Modules\Clients\Http\Controllers\DevelopmentPlanController;
 use App\Modules\Clients\Http\Controllers\OfferController;
@@ -28,6 +29,10 @@ Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
     Route::get('clients/{client}', [ClientController::class, 'show'])->whereNumber('client')->name('clients.show');
     Route::patch('clients/{client}', [ClientController::class, 'update'])->whereNumber('client')->name('clients.update');
     Route::post('clients/{client}/archive', [ClientController::class, 'archive'])->whereNumber('client')->name('clients.archive');
+
+    // Look at the portal as this client sees it (read-only, own session).
+    Route::post('clients/{client}/preview', [ClientPreviewController::class, 'store'])->whereNumber('client')->name('clients.preview.start');
+    Route::delete('clients/{client}/preview', [ClientPreviewController::class, 'destroy'])->whereNumber('client')->name('clients.preview.stop');
 
     Route::put('clients/{client}/projects/{project}', [ClientProjectController::class, 'attach'])
         ->whereNumber(['client', 'project'])->name('clients.projects.attach');
