@@ -39,7 +39,7 @@ class OffersDeckGet extends Tool
         }
 
         $deck = Decks::latest($offer);
-        $upload = route('offers.images', ['offer' => $offer->id]);
+        $upload = Decks::uploadUrl($offer, (int) auth()->id());
 
         return Response::json([
             'summary' => $deck === null ? "La oferta {$offer->number} todavía no tiene presentación."
@@ -57,8 +57,8 @@ class OffersDeckGet extends Tool
                 ->map(fn (OfferImage $i): array => ['mark' => '{{imagen:'.$i->id.'}}', 'name' => $i->name])->all(),
             'upload' => [
                 'url' => $upload,
-                'how' => 'POST multipart, campo `file` (png, jpg, webp o gif, hasta 2 MB), con tu mismo token. Devuelve el id.',
-                'curl' => 'curl -fsS -H "Authorization: Bearer $AIMS_TOKEN" -F file=@captura.png '.$upload,
+                'how' => 'POST multipart, campo `file` (png, jpg, webp o gif, hasta 2 MB). No necesita token; el enlace caduca en 30 minutos. Devuelve el id.',
+                'curl' => 'curl -sS -F file=@captura.png "'.$upload.'"',
             ],
         ]);
     }

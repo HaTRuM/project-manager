@@ -9,6 +9,7 @@ use App\Modules\Clients\Models\OfferDeck;
 use App\Modules\Clients\Models\OfferImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
 /** Saving, showing and hiding the presentation of an offer. */
@@ -99,6 +100,12 @@ final class Decks
     {
         OfferDeck::query()->where('offer_id', $offer->id)->whereNotNull('shared_at')
             ->update(['shared_at' => null, 'shared_by_user_id' => null]);
+    }
+
+    /** Where an agent uploads images, without any token, for half an hour. */
+    public static function uploadUrl(Offer $offer, int $userId): string
+    {
+        return url(URL::temporarySignedRoute('offers.images', now()->addMinutes(30), ['offer' => $offer->id, 'user' => $userId], absolute: false));
     }
 
     public static function addImage(Offer $offer, UploadedFile $file, ?int $byId): OfferImage

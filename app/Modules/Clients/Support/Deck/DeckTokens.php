@@ -7,6 +7,7 @@ namespace App\Modules\Clients\Support\Deck;
 use App\Modules\Clients\Models\Offer;
 use App\Modules\Clients\Models\OfferImage;
 use App\Modules\Clients\Models\OfferPackage;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -33,11 +34,12 @@ final class DeckTokens
     private static function value(Offer $offer, string $token, bool $embed): ?string
     {
         $offer->loadMissing(['packages', 'client' => fn ($q) => $q->withoutGlobalScopes()]);
-        $net = (int) $offer->packages->sum('price_cents');
+        $packages = self::packages($offer);
+        $net = (int) $packages->sum('price_cents');
 
         if (preg_match('/^paquete:(\d+)\.(titulo|descripcion|precio|plazo)$/', $token, $m) === 1) {
             /** @var OfferPackage|null $p */
-            $p = $offer->packages->values()->get((int) $m[1] - 1);
+            $p = $packages->get((int) $m[1] - 1);
 
             return $p === null ? null : match ($m[2]) {
                 'titulo' => e($p->title),
@@ -63,15 +65,31 @@ final class DeckTokens
                 : 'válida hasta el '.$offer->valid_until->locale('es')->isoFormat('D [de] MMMM [de] YYYY'),
             'iva' => $offer->vat_rate.' %',
             'total' => self::euros($net),
-            'total_iva' => self::euros($net + (int) $offer->packages->sum(fn (OfferPackage $p) => $p->vatCents($offer->vat_rate))),
-            'paquetes' => self::table($offer, $net),
+            'total_iva' => self::euros($net + (int) $packages->sum(fn (OfferPackage $p) => $p->vatCents($offer->vat_rate))),
+            'paquetes' => self::table($packages, $net),
             default => null,
         };
     }
 
-    private static function table(Offer $offer, int $net): string
+    /**
+     * Once sent, what was frozen on sending: the same the client reads and
+     * accepts on the offer page.
+     *
+     * @return Collection<int, OfferPackage>
+     */
+    private static function packages(Offer $offer): Collection
     {
-        $rows = $offer->packages->map(fn (OfferPackage $p): string => '<tr><td>'.e($p->title).'</td><td>'
+        return $offer->packages->values()->map(function (OfferPackage $p) use ($offer): OfferPackage {
+            $frozen = $offer->isDraft() ? [] : array_intersect_key($p->snapshot ?? [], array_flip(['title', 'description', 'price_cents', 'lead_time_days']));
+
+            return $frozen === [] ? $p : (clone $p)->forceFill($frozen);
+        });
+    }
+
+    /** @param  Collection<int, OfferPackage>  $packages */
+    private static function table(Collection $packages, int $net): string
+    {
+        $rows = $packages->map(fn (OfferPackage $p): string => '<tr><td>'.e($p->title).'</td><td>'
             .($p->lead_time_days ? self::days($p->lead_time_days) : '').'</td><td class="num">'.self::euros($p->price_cents).'</td></tr>')->implode('');
 
         return '<table class="paquetes"><thead><tr><th>Paquete</th><th>Plazo</th><th class="num">Precio sin IVA</th></tr></thead><tbody>'

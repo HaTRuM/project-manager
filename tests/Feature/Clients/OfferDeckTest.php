@@ -10,7 +10,6 @@ use App\Modules\Clients\Models\OfferDeck;
 use App\Modules\Clients\Support\Deck\Decks;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Passport\Passport;
 
 beforeEach(function () {
     Storage::fake('local');
@@ -114,17 +113,38 @@ it('is not for guests, other workspaces or another offer\'s deck', function () {
     $this->flushSession();
     $other = makeWorkspaceFixture(['team' => ['key' => 'OTR']]);
     $this->actingAs($other['user'])->get(($this->staffUrl)($deck))->assertNotFound();
-    Passport::actingAs($other['user'], ['mcp:use']);
-    $this->postJson("/api/offers/{$this->offer->id}/images", ['file' => UploadedFile::fake()->image('a.png')])->assertNotFound();
+    $this->post(Decks::uploadUrl($this->offer, $other['user']->id), ['file' => UploadedFile::fake()->image('a.png')])->assertNotFound();
 });
 
 it('embeds uploaded images, and only real ones of this offer', function () {
-    Passport::actingAs($this->agent, ['mcp:use']);
-    $id = $this->postJson("/api/offers/{$this->offer->id}/images", ['file' => UploadedFile::fake()->image('captura.png', 20, 20)])->assertCreated()->json('id');
-    $this->postJson("/api/offers/{$this->offer->id}/images", ['file' => UploadedFile::fake()->createWithContent('x.png', '<svg onload="1"/>')])->assertUnprocessable();
+    $url = Decks::uploadUrl($this->offer, $this->agent->id);
+    $id = $this->post($url, ['file' => UploadedFile::fake()->image('captura.png', 20, 20)])->assertCreated()->json('id');
+    $this->post($url, ['file' => UploadedFile::fake()->createWithContent('x.png', '<svg onload="1"/>')])->assertUnprocessable();
 
     ($this->save)(['<img src="{{imagen:999}}" alt="">'])->assertHasErrors();
     ($this->save)(["<img src=\"{{imagen:{$id}}}\" alt=\"Captura\">"])->assertHasNoErrors();
-    app('auth')->forgetGuards();
     $this->actingAs($this->f['user'], 'web')->get(($this->staffUrl)(Decks::latest($this->offer)))->assertOk()->assertSee('src="data:image/png;base64,', false);
+});
+
+it('only takes images through a live link, for that offer and a current member', function () {
+    $file = fn () => ['file' => UploadedFile::fake()->image('a.png')];
+    $url = Decks::uploadUrl($this->offer, $this->agent->id);
+    $this->post("/api/offers/{$this->offer->id}/images", $file())->assertForbidden();
+    $this->post(str_replace("offers/{$this->offer->id}/", 'offers/999/', $url), $file())->assertForbidden();
+    $this->post(str_replace("user={$this->agent->id}", "user={$this->f['user']->id}", $url), $file())->assertForbidden();
+    $this->post(Decks::uploadUrl($this->offer, $this->f['contact']->id), $file())->assertNotFound();
+
+    $this->agent->forceFill(['disabled_at' => now()])->save();
+    $this->post($url, $file())->assertNotFound();
+    $this->agent->forceFill(['disabled_at' => null])->save();
+    $this->travel(31)->minutes();
+    $this->post($url, $file())->assertForbidden();
+});
+
+it('quotes what was frozen on sending, like the offer page', function () {
+    ($this->save)(['<p>{{paquete:2.precio}} y {{total}}</p>']);
+    sendOffer($this->offer);
+    $this->f['pkgB']->refresh()->update(['price_cents' => 1]);
+    $this->actingAs($this->f['user'])->get(($this->staffUrl)(Decks::latest($this->offer)))
+        ->assertSee("1.200\u{00A0}€ y 1.700\u{00A0}€", false);
 });

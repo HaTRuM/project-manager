@@ -20,15 +20,14 @@ use App\Modules\Clients\Http\Controllers\ProjectSupportController;
 use App\Modules\Clients\Http\Controllers\SupportFileController;
 use App\Modules\Clients\Http\Controllers\Widget\WidgetScriptController;
 use App\Modules\Clients\Http\Controllers\Widget\WidgetTicketController;
-use App\Modules\Clients\Http\Middleware\DenyClientUsers;
 use App\Modules\Clients\Http\Middleware\EnsurePortalClient;
 use Illuminate\Support\Facades\Route;
-use Laravel\Passport\Http\Middleware\CheckTokenForAnyScope;
 
-// Agents upload the images of an offer's presentation with their MCP token.
+// Agents upload the images of an offer's presentation with a temporary signed
+// link from offers-deck-get: their shell doesn't have the MCP client's token.
 Route::post('api/offers/{offer}/images', [OfferDeckController::class, 'image'])
     ->whereNumber('offer')
-    ->middleware(['auth:api', CheckTokenForAnyScope::using('mcp', 'mcp:use'), DenyClientUsers::class, 'throttle:60,1'])
+    ->middleware(['signed:relative', 'throttle:60,1'])
     ->name('offers.images');
 
 // Staff: manage clients of the current workspace.
