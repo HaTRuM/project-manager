@@ -13,6 +13,8 @@ use App\Modules\Clients\Mcp\Tools\ClientsList;
 use App\Modules\Clients\Mcp\Tools\ClientsRevokeContact;
 use App\Modules\Clients\Mcp\Tools\ClientsUpdate;
 use App\Modules\Clients\Mcp\Tools\OffersCreate;
+use App\Modules\Clients\Mcp\Tools\OffersDeckGet;
+use App\Modules\Clients\Mcp\Tools\OffersDeckSave;
 use App\Modules\Clients\Mcp\Tools\OffersGet;
 use App\Modules\Clients\Mcp\Tools\OffersList;
 use App\Modules\Clients\Mcp\Tools\OffersPackagesAdd;
@@ -44,6 +46,8 @@ final class ClientsModuleManifest implements ModuleManifest, ProvidesMcpTools
             OffersPackagesRemove::class,
             OffersPackagesAddSprint::class,
             OffersSend::class,
+            OffersDeckGet::class,
+            OffersDeckSave::class,
             PlanGet::class,
             PlanReorder::class,
         ];

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ArrowLeft, Clock, Link2, Send, Trash2, X } from 'lucide-vue-next';
+import { ArrowLeft, Bot, Clock, Link2, Send, Trash2, X } from 'lucide-vue-next';
 import { computed, reactive, watch } from 'vue';
+import { toast } from 'vue-sonner';
+import DeckFrame from '@/components/clients/DeckFrame.vue';
 import InputError from '@/components/InputError.vue';
 import MarkdownContent from '@/components/repo/MarkdownContent.vue';
 import StatusIcon from '@/components/repo/StatusIcon.vue';
@@ -9,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { centsToInput, formatEuros, PACKAGE_STATUS } from '@/lib/money';
+import { relativeTime } from '@/lib/utils';
 
 type IssueRef = {
     id: number;
@@ -44,6 +47,18 @@ const props = defineProps<{
             total_cents: number;
         };
     };
+    deck: {
+        id: number;
+        version: number;
+        title: string;
+        slides: number;
+        by: string | null;
+        by_agent: boolean;
+        created_at: string | null;
+        url: string;
+        shared_version: number | null;
+        shared_url: string | null;
+    } | null;
     candidates: Array<IssueRef & { project: string | null; taken: boolean }>;
     client_packages: Array<{
         id: number;
@@ -145,10 +160,48 @@ function addFromSprint(p: Pkg, cycleId: number): void {
     router.post(`${base}/packages/${p.id}/sprint`, { cycle_id: cycleId }, opts);
 }
 
+function shareDeck(): void {
+    router.post(
+        `${base}/presentation/${props.deck!.id}/share`,
+        {},
+        {
+            ...opts,
+            onError: (e) => toast.error(Object.values(e)[0] as string),
+        },
+    );
+}
+
+function hideDeck(): void {
+    router.delete(`${base}/presentation/share`, opts);
+}
+
+// What the client gets to see, in one sentence.
+const deckState = computed(() => {
+    const d = props.deck;
+
+    if (!d || d.shared_version === null) {
+        return 'El cliente no la ve todavía.';
+    }
+
+    const which =
+        d.shared_version === d.version
+            ? 'esta versión'
+            : `la versión ${d.shared_version}, no esta`;
+
+    return props.offer.status === 'draft'
+        ? `Al enviar la oferta, el cliente verá ${which}.`
+        : `El cliente ve ${which}.`;
+});
+
 function send(): void {
+    const unseen =
+        props.deck && props.deck.shared_version === null
+            ? '\n\nOjo: la presentación no se enseñará al cliente. Puedes enseñarla ahora o después.'
+            : '';
+
     if (
         confirm(
-            `¿Enviar la oferta ${props.offer.number} a ${props.offer.client.name}? Después no se podrá modificar.`,
+            `¿Enviar la oferta ${props.offer.number} a ${props.offer.client.name}? Después no se podrá modificar.${unseen}`,
         )
     ) {
         router.post(`${base}/send`, {}, opts);
@@ -264,6 +317,83 @@ function pick(e: Event): number {
                 <div v-else-if="offer.intro" class="text-[14px]">
                     <MarkdownContent :source="offer.intro" />
                 </div>
+
+                <!-- Presentation: agents write it, a person shows it -->
+                <section class="mt-8" data-test="deck">
+                    <h2 class="text-[13px] font-medium">Presentación</h2>
+                    <p
+                        v-if="!deck"
+                        class="mt-1 text-[13px] text-muted-foreground"
+                    >
+                        Pídesela a un agente: «haz la presentación de la oferta
+                        {{ offer.number }}». La verás aquí antes que el cliente.
+                    </p>
+                    <template v-else>
+                        <div
+                            class="mt-1 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2"
+                        >
+                            <p
+                                class="w-full min-w-0 text-[13px] md:w-auto md:flex-1"
+                            >
+                                {{ deckState }}
+                                <span class="block text-muted-foreground">
+                                    Versión {{ deck.version }},
+                                    {{ deck.slides }}
+                                    {{
+                                        deck.slides === 1
+                                            ? 'diapositiva'
+                                            : 'diapositivas'
+                                    }},
+                                    <Bot
+                                        v-if="deck.by_agent"
+                                        class="inline size-3.5"
+                                    />
+                                    {{ deck.by ?? 'alguien' }}
+                                    {{
+                                        deck.created_at
+                                            ? relativeTime(deck.created_at)
+                                            : ''
+                                    }}.
+                                    <a
+                                        v-if="
+                                            deck.shared_url &&
+                                            deck.shared_version !== deck.version
+                                        "
+                                        :href="deck.shared_url"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="underline"
+                                        >Abrir la versión
+                                        {{ deck.shared_version }}</a
+                                    >
+                                </span>
+                            </p>
+                            <a
+                                :href="deck.url"
+                                target="_blank"
+                                rel="noopener"
+                                class="hidden text-[13px] text-muted-foreground hover:text-foreground hover:underline md:inline"
+                                >Abrir en otra pestaña</a
+                            >
+                            <template v-if="can_manage">
+                                <Button
+                                    v-if="deck.shared_version !== null"
+                                    size="sm"
+                                    variant="ghost"
+                                    @click="hideDeck"
+                                    >Dejar de enseñarla</Button
+                                >
+                                <Button
+                                    v-if="deck.shared_version !== deck.version"
+                                    size="sm"
+                                    @click="shareDeck"
+                                    >Enseñar al cliente</Button
+                                >
+                            </template>
+                        </div>
+                        <DeckFrame :url="deck.url" :title="deck.title" />
+                    </template>
+                </section>
 
                 <!-- Packages -->
                 <h2

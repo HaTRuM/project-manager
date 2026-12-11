@@ -2,6 +2,7 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ArrowLeft, Clock, Link2 } from 'lucide-vue-next';
 import { computed } from 'vue';
+import DeckFrame from '@/components/clients/DeckFrame.vue';
 import MarkdownContent from '@/components/repo/MarkdownContent.vue';
 import { formatEuros, PACKAGE_STATUS, vatCents } from '@/lib/money';
 
@@ -17,6 +18,7 @@ type Pkg = {
 };
 
 const props = defineProps<{
+    deck_url: string | null;
     offer: {
         number: string;
         title: string;
@@ -89,6 +91,13 @@ function date(iso: string): string {
     <div v-if="offer.intro" class="mt-3 text-[14px]">
         <MarkdownContent :source="offer.intro" />
     </div>
+
+    <DeckFrame
+        v-if="deck_url"
+        :url="deck_url"
+        :title="`Presentación: ${offer.title}`"
+        class="mt-5"
+    />
 
     <div
         v-if="!offer.open"

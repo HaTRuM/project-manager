@@ -7,6 +7,7 @@ namespace App\Modules\Clients\Http\Controllers;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Models\Offer;
 use App\Modules\Clients\Models\OfferPackage;
+use App\Modules\Clients\Support\Deck\Decks;
 use App\Modules\Clients\Support\OfferEditor;
 use App\Modules\Clients\Support\OfferSender;
 use App\Modules\Clients\Support\PackageRules;
@@ -134,6 +135,7 @@ final class OfferController
                 ])->values(),
                 'totals' => ['subtotal_cents' => $subtotal, 'vat_cents' => $vat, 'total_cents' => $subtotal + $vat],
             ],
+            'deck' => Decks::present($o),
             'candidates' => $candidates,
             'client_packages' => $otherPackages,
             'cycles' => Cycle::query()->whereIn('team_id', Issue::query()->withoutGlobalScopes()->whereIn('project_id', $projectIds)->select('team_id'))

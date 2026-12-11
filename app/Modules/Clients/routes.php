@@ -9,6 +9,7 @@ use App\Modules\Clients\Http\Controllers\ClientPreviewController;
 use App\Modules\Clients\Http\Controllers\ClientProjectController;
 use App\Modules\Clients\Http\Controllers\DevelopmentPlanController;
 use App\Modules\Clients\Http\Controllers\OfferController;
+use App\Modules\Clients\Http\Controllers\OfferDeckController;
 use App\Modules\Clients\Http\Controllers\OfferPackageController;
 use App\Modules\Clients\Http\Controllers\Portal\PortalHomeController;
 use App\Modules\Clients\Http\Controllers\Portal\PortalInvitationController;
@@ -21,6 +22,13 @@ use App\Modules\Clients\Http\Controllers\Widget\WidgetScriptController;
 use App\Modules\Clients\Http\Controllers\Widget\WidgetTicketController;
 use App\Modules\Clients\Http\Middleware\EnsurePortalClient;
 use Illuminate\Support\Facades\Route;
+
+// Agents upload the images of an offer's presentation with a temporary signed
+// link from offers-deck-get: their shell doesn't have the MCP client's token.
+Route::post('api/offers/{offer}/images', [OfferDeckController::class, 'image'])
+    ->whereNumber('offer')
+    ->middleware(['signed:relative', 'throttle:60,1'])
+    ->name('offers.images');
 
 // Staff: manage clients of the current workspace.
 Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
@@ -50,6 +58,9 @@ Route::middleware(['web', 'auth', 'verified'])->group(function (): void {
     Route::get('offers/{offer}', [OfferController::class, 'show'])->whereNumber('offer')->name('offers.show');
     Route::patch('offers/{offer}', [OfferController::class, 'update'])->whereNumber('offer')->name('offers.update');
     Route::post('offers/{offer}/send', [OfferController::class, 'send'])->whereNumber('offer')->name('offers.send');
+    Route::get('offers/{offer}/presentation/{deck}', [OfferDeckController::class, 'show'])->whereNumber(['offer', 'deck'])->name('offers.deck');
+    Route::post('offers/{offer}/presentation/{deck}/share', [OfferDeckController::class, 'share'])->whereNumber(['offer', 'deck'])->name('offers.deck.share');
+    Route::delete('offers/{offer}/presentation/share', [OfferDeckController::class, 'hide'])->whereNumber('offer')->name('offers.deck.hide');
     Route::post('offers/{offer}/packages', [OfferPackageController::class, 'store'])->whereNumber('offer')->name('offers.packages.store');
     Route::patch('offers/{offer}/packages/{package}', [OfferPackageController::class, 'update'])->whereNumber(['offer', 'package'])->name('offers.packages.update');
     Route::delete('offers/{offer}/packages/{package}', [OfferPackageController::class, 'destroy'])->whereNumber(['offer', 'package'])->name('offers.packages.destroy');
@@ -82,6 +93,7 @@ Route::middleware(['web', 'auth', EnsurePortalClient::class])->prefix('portal')-
         ->middleware('throttle:20,1')->name('portal.task.verdict');
     Route::get('ofertas', [PortalOfferController::class, 'index'])->name('portal.offers');
     Route::get('ofertas/{number}', [PortalOfferController::class, 'show'])->name('portal.offer');
+    Route::get('ofertas/{number}/presentacion', [PortalOfferController::class, 'deck'])->name('portal.offer.deck');
     Route::post('ofertas/{number}/paquetes/{package}/aceptar', [PortalOfferController::class, 'accept'])
         ->whereNumber('package')->middleware('throttle:30,1')->name('portal.offer.accept');
     Route::post('ofertas/{number}/paquetes/{package}/rechazar', [PortalOfferController::class, 'reject'])
