@@ -108,7 +108,10 @@ final class OfferEditor
     /** @param list<int> $issueIds The package's whole task list. */
     public function setIssues(OfferPackage $package, array $issueIds): void
     {
-        PackageRules::ensureIssuesAvailable($package, $issueIds);
+        // Only what comes in: moving tasks between historias may leave an overlap
+        // with another package, and that must not block editing this one.
+        $now = $package->issues()->pluck('issues.id')->map(fn ($v) => (int) $v)->all();
+        PackageRules::ensureIssuesAvailable($package, array_values(array_diff($issueIds, $now)));
         $package->issues()->sync(PackageCoverage::compact($issueIds));
     }
 

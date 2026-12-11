@@ -127,6 +127,19 @@ describe('offers', function () {
             ->where('candidates', fn ($c) => collect($c)->where('taken', false)->pluck('title')->sort()->values()->all() === ['Recordatorios', 'suelta']));
     });
 
+    it('can still edit a package that overlaps another one since its tasks were regrouped', function () {
+        ($this->staff)();
+        $this->f['pkgA']->issues()->sync([$this->story->id]);
+        $this->f['loose']->update(['parent_issue_id' => null]);
+        $this->f['pkgB']->issues()->sync([$this->f['child']->id, $this->f['loose']->id]);
+        $this->f['loose']->update(['parent_issue_id' => $this->story->id]); // now inside pkgA's historia
+        $url = ($this->issuesUrl)($this->f['pkgB']);
+
+        $this->put($url, ['issue_ids' => [$this->f['child']->id, $this->f['loose']->id, $this->direct->id]])->assertSessionHasNoErrors();
+        $this->put($url, ['issue_ids' => [$this->f['child']->id]])->assertSessionHasNoErrors();
+        $this->put($url, ['issue_ids' => [$this->f['child']->id, $this->f['loose']->id]])->assertSessionHasErrors('issue_ids');
+    });
+
     it('shows the client historias with summary and live progress, frozen as they were sent', function () {
         $this->f['pkgA']->issues()->sync([$this->story->id, $this->direct->id, $this->f['loose']->id]);
         sendOffer($this->f['offer']->fresh());
