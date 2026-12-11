@@ -78,3 +78,15 @@ it('records archive and unarchive activity like the web', function () {
     expect(IssueActivity::query()->where('issue_id', $this->issue->id)->orderBy('id')->pluck('kind')->all())
         ->toBe(['archived', 'unarchived']);
 });
+
+it('keeps try and design links, updating a repeated url', function () {
+    $add = fn (array $a) => AimsServer::actingAs($this->f['user'])->tool(IssuesResources::class, ['action' => 'add', 'identifier' => $this->id] + $a);
+    $add(['name' => 'Preview', 'url' => 'https://pr-1.test', 'kind' => 'probar'])->assertHasNoErrors();
+    $add(['name' => 'Preview, 2ª vuelta', 'url' => 'https://pr-1.test'])->assertHasNoErrors();
+    $add(['name' => 'Maqueta', 'url' => 'https://figma.test/y', 'kind' => 'diseno'])->assertHasNoErrors();
+    $add(['name' => 'X', 'url' => 'https://x.test', 'kind' => 'otra'])->assertHasErrors();
+
+    expect(IssueResource::query()->orderBy('id')->get()->map->only(['name', 'kind'])->all())->toBe([
+        ['name' => 'Preview, 2ª vuelta', 'kind' => 'probar'], ['name' => 'Maqueta', 'kind' => 'diseno'],
+    ])->and(IssueActivity::query()->where('kind', 'resource_added')->count())->toBe(2);
+});

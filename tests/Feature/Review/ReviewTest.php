@@ -9,9 +9,11 @@ use App\Modules\Agents\Mcp\Tools\IssuesNext;
 use App\Modules\Agents\Support\AgentProvisioner;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Issues\Mcp\Tools\IssuesCreate;
+use App\Modules\Issues\Mcp\Tools\IssuesResources;
 use App\Modules\Issues\Mcp\Tools\IssuesUpdate;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\InboxFeed;
+use App\Modules\Issues\Support\IssueLinks;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Review\Mcp\Tools\DecisionsRecord;
 use App\Modules\Review\Mcp\Tools\IssuesSubmit;
@@ -23,6 +25,7 @@ use App\Modules\Review\Models\Delivery;
 use App\Modules\Review\Support\Criteria;
 use App\Modules\Review\Support\EvidenceMedia;
 use App\Modules\Review\Support\ReviewService;
+use App\Modules\Review\Support\Variants;
 use App\Modules\Workspaces\Models\WorkspaceMember;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -226,11 +229,34 @@ it('lets the client see a shared delivery and give a verdict that does not compl
 it('hides variant subtasks from the client portal', function () {
     $f = makeClientFixture();
     $intent = $f['loose'];
-    $made = app(App\Modules\Review\Support\Variants::class)->create($intent, $f['user'], 2, [], null);
+    $made = app(Variants::class)->create($intent, $f['user'], 2, [], null);
     $variant = $made->first();
 
     $this->actingAs($f['contact'])->get('/portal/tareas/'.$intent->identifier())->assertOk();
     $this->actingAs($f['contact'])->get('/portal/tareas/'.$variant->identifier())->assertNotFound();
     $this->actingAs($f['contact'])->get('/portal/proyectos/'.$f['project']->slug)->assertOk()
         ->assertDontSee('variante A');
+});
+
+it('carries the links from the agent to the issue, Para decidir and the next round, never to the client', function () {
+    $issue = makeIssue($this->f['team'], $this->ws, $this->s['In Progress'], ['title' => 'Agenda', 'assignee_user_id' => $this->agent->id, 'creator_user_id' => $this->owner->id]);
+    $issue->forceFill(['started_at' => now()])->save();
+    $id = $issue->identifier();
+
+    expect(rTool($this->agent, IssuesSubmit::class, ['identifier' => $id, 'summary' => 'Sin enlace'])['tip'])->toContain('probar');
+
+    rTool($this->agent, IssuesResources::class, ['action' => 'add', 'identifier' => $id, 'name' => 'Maqueta', 'url' => 'https://figma.test/z', 'kind' => 'diseno']);
+    $sub = rTool($this->agent, IssuesSubmit::class, ['identifier' => $id, 'summary' => 'Hecho', 'preview_url' => 'https://pr-9.test']);
+    expect($sub['tip'])->toBeNull();
+
+    $this->actingAs($this->owner)->get("/issues/{$id}")->assertInertia(fn ($p) => $p->has('issue.resources', 2));
+    $this->actingAs($this->owner)->get('/decide')->assertInertia(fn ($p) => $p
+        ->where('reviews.0.preview_url', 'https://pr-9.test')->has('reviews.0.links', 1)->where('reviews.0.links.0.kind', 'diseno'));
+
+    rTool($this->owner, ReviewsDecide::class, ['identifier' => $id, 'decision' => 'return', 'feedback' => 'Otra vuelta']);
+    expect(collect(rTool($this->agent, IssuesNext::class)['links'])->pluck('url')->all())->toBe(['https://pr-9.test', 'https://figma.test/z']);
+
+    $c = makeClientFixture();
+    IssueLinks::save($c['loose'], 'Interno', 'https://interno.test', 'probar', $c['user']->id);
+    $this->actingAs($c['contact'])->get("/portal/tareas/{$c['loose']->identifier()}")->assertOk()->assertDontSee('interno.test');
 });

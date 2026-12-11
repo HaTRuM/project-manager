@@ -11,6 +11,7 @@ use App\Modules\Agents\Support\WhoAnswers;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\IssueActivityRecorder;
+use App\Modules\Issues\Support\IssueLinks;
 use App\Modules\Review\Models\Delivery;
 use App\Modules\Teams\Models\WorkflowState;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +60,10 @@ final class ReviewService
                 'status' => Delivery::SUBMITTED,
             ]);
             $issue->forceFill(['in_review_since' => now(), 'waiting_reply_since' => null])->saveQuietly();
+            if (filled($previewUrl)) {
+                $known = collect(IssueLinks::of($issue))->firstWhere('url', $previewUrl);
+                IssueLinks::save($issue, $known['name'] ?? 'Probarlo', $previewUrl, $known['kind'] ?? IssueLinks::TRY, $by->id);
+            }
 
             // A visible trace, so the delivery reaches the inbox and Telegram
             // of whoever has to review it.

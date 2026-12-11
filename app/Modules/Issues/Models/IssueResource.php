@@ -22,6 +22,7 @@ class IssueResource extends Model implements HasMedia
     protected $fillable = [
         'issue_id',
         'type',
+        'kind',
         'is_plan',
         'name',
         'url',

@@ -8,6 +8,7 @@ use App\Modules\Changes\Support\ChangeQueries;
 use App\Modules\Clients\Support\Toast;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Issues\Models\Issue;
+use App\Modules\Issues\Support\IssueLinks;
 use App\Modules\Review\Models\Delivery;
 use App\Modules\Review\Models\IssueQuestion;
 use App\Modules\Review\Support\Criteria;
@@ -79,6 +80,8 @@ final class DecideController
             ->map(fn (Delivery $d): array => [
                 'issue' => ['identifier' => $d->issue->identifier(), 'title' => $d->issue->title, 'appetite' => $d->issue->appetite],
                 'changes' => self::changesLine($d->issue, $ws),
+                // The delivery card already has its own "Probarlo" button.
+                'links' => array_values(array_filter(IssueLinks::of($d->issue), fn (array $l) => $l['kind'] !== null && $l['url'] !== $d->preview_url)),
             ] + DeliveryPresenter::present($d))->values();
 
         return Inertia::render('decide/Index', [
