@@ -332,7 +332,9 @@ function pick(e: Event): number {
                         <div
                             class="mt-1 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2"
                         >
-                            <p class="min-w-0 flex-1 text-[13px]">
+                            <p
+                                class="w-full min-w-0 text-[13px] md:w-auto md:flex-1"
+                            >
                                 {{ deckState }}
                                 <span class="block text-muted-foreground">
                                     Versión {{ deck.version }},
