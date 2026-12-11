@@ -7,11 +7,13 @@ namespace App\Modules\Issues\Http\Controllers;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Models\IssueActivity;
 use App\Modules\Issues\Models\IssueResource;
+use App\Modules\Issues\Support\IssueLinks;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Workspaces\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -72,28 +74,10 @@ final class IssueResourceController
             $data = $request->validate([
                 'name' => 'required|string|max:200',
                 'url' => 'required|url:http,https|max:1024',
+                'kind' => ['nullable', Rule::in(IssueLinks::KINDS)],
             ]);
 
-            $resource = IssueResource::create([
-                'issue_id' => $issue->id,
-                'type' => 'link',
-                'name' => $data['name'],
-                'url' => $data['url'],
-                'created_by_user_id' => $request->user()?->id,
-            ]);
-
-            IssueActivity::create([
-                'issue_id' => $issue->id,
-                'actor_user_id' => $request->user()?->getKey(),
-                'kind' => 'resource_added',
-                'payload' => [
-                    'resource_id' => $resource->id,
-                    'resource_type' => 'link',
-                    'resource_name' => $resource->name,
-                    'resource_url' => $resource->url,
-                ],
-                'occurred_at' => now(),
-            ]);
+            IssueLinks::save($issue, $data['name'], $data['url'], $data['kind'] ?? null, $request->user()?->id);
         }
 
         return back();

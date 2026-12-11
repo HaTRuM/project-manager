@@ -239,6 +239,7 @@ final class IssueDetailController
                     return [
                         'id' => $r->id,
                         'type' => $r->type,
+                        'kind' => $r->kind,
                         'is_plan' => (bool) $r->is_plan,
                         'name' => $r->name,
                         'url' => $r->type === 'link'

@@ -8,6 +8,7 @@ use App\Core\Mcp\ResolvesWorkspace;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Models\IssueActivity;
 use App\Modules\Issues\Models\IssueResource;
+use App\Modules\Issues\Support\IssueLinks;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -17,8 +18,10 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
 #[Description(
-    'List, add or remove the LINKS attached to an issue — the "Recursos" box of the issue page '
-    .'(designs, PRs, docs, recordings…). `action`: "list", "add" (needs `name` and an http/https '
+    'List, add or remove the LINKS of an issue. Leave here, as soon as you have it, the URL where a person '
+    .'can TRY the work (kind "probar"), the DESIGN artefacts (kind "diseno": mockups, Figma, prototypes) and '
+    .'documents (kind "documento"): they show at the top of the issue page and in "Para decidir". Adding the '
+    .'same url again updates it. Internal: the client does not see them. `action`: "list", "add" (needs `name` and an http/https '
     .'`url`) or "remove" (pick the link by `resource` = its name, url or id from "list"). Files are '
     .'uploaded and removed on the web only. Find the issue by `identifier` (LAM-275); `query` '
     .'(title words) only works for "list" and "add".'
@@ -41,6 +44,7 @@ class IssuesResources extends Tool
             'query' => 'nullable|string|max:255',
             'name' => 'required_if:action,add|nullable|string|max:200',
             'url' => 'required_if:action,add|nullable|url:http,https|max:1024',
+            'kind' => 'nullable|in:'.implode(',', IssueLinks::KINDS),
             'resource' => 'required_if:action,remove|nullable|string|max:1024',
         ], [
             'url.url' => 'La url debe ser un enlace http o https.',
@@ -53,30 +57,7 @@ class IssuesResources extends Tool
         $identifier = $this->issueIdentifier($issue);
 
         if ($data['action'] === 'add') {
-            $resource = DB::transaction(function () use ($issue, $data): IssueResource {
-                $resource = IssueResource::create([
-                    'issue_id' => $issue->id,
-                    'type' => 'link',
-                    'name' => $data['name'],
-                    'url' => $data['url'],
-                    'created_by_user_id' => auth()->id(),
-                ]);
-                // Same activity entry as the web (IssueResourceController::store).
-                IssueActivity::create([
-                    'issue_id' => $issue->id,
-                    'actor_user_id' => auth()->id(),
-                    'kind' => 'resource_added',
-                    'payload' => [
-                        'resource_id' => $resource->id,
-                        'resource_type' => 'link',
-                        'resource_name' => $resource->name,
-                        'resource_url' => $resource->url,
-                    ],
-                    'occurred_at' => now(),
-                ]);
-
-                return $resource;
-            });
+            $resource = IssueLinks::save($issue, $data['name'], $data['url'], $data['kind'] ?? null, auth()->id() !== null ? (int) auth()->id() : null);
 
             return $this->respond($issue, "Enlace «{$resource->name}» añadido a {$identifier} «{$issue->title}».");
         }
@@ -128,7 +109,7 @@ class IssuesResources extends Tool
     private function respond(Issue $issue, ?string $summary): Response
     {
         $resources = IssueResource::query()->where('issue_id', $issue->id)->orderBy('id')->get()
-            ->map(fn (IssueResource $r): array => ['id' => $r->id, 'type' => $r->type, 'name' => $r->name, 'url' => $r->url])
+            ->map(fn (IssueResource $r): array => ['id' => $r->id, 'type' => $r->type, 'kind' => $r->kind, 'name' => $r->name, 'url' => $r->url])
             ->all();
 
         return Response::json([
@@ -146,6 +127,7 @@ class IssuesResources extends Tool
             'query' => $schema->string()->description('Words from the issue title (list/add only); several matches return a list to choose from.'),
             'name' => $schema->string()->description('add: link title shown on the issue.'),
             'url' => $schema->string()->description('add: http(s) URL.'),
+            'kind' => $schema->string()->enum(IssueLinks::KINDS)->description('add: what it is for: "probar" (try the result), "diseno" (design artefact), "documento".'),
             'resource' => $schema->string()->description('remove: the link\'s name, url or id (from "list").'),
             'workspace_slug' => $schema->string()->description('Workspace slug. Get valid slugs from the `current` tool.'),
         ];

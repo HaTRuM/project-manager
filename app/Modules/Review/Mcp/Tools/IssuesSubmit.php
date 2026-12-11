@@ -7,6 +7,7 @@ namespace App\Modules\Review\Mcp\Tools;
 use App\Core\Mcp\ResolvesWorkspace;
 use App\Modules\Issues\Mcp\Tools\ResolvesIssueRefs;
 use App\Modules\Issues\Models\Issue;
+use App\Modules\Issues\Support\IssueLinks;
 use App\Modules\Review\Support\Criteria;
 use App\Modules\Review\Support\ReviewService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -85,6 +86,8 @@ class IssuesSubmit extends Tool
             'summary' => "Entrega de {$identifier} enviada a revisión"
                 .($unmet > 0 ? " ({$unmet} criterio(s) sin cumplir)" : '')
                 .'. Pide otra tarea con issues-next mientras la revisan.',
+            'tip' => collect(IssueLinks::of($issue))->contains('kind', IssueLinks::TRY) ? null
+                : 'No hay ningún enlace para probarlo. Si existe, déjalo con issues-resources (kind "probar"); los diseños, con kind "diseno".',
             'upload' => [
                 'url' => $uploadUrl,
                 'how' => 'POST multipart, campo `file` (png, jpg, webp, gif, mp4, webm, mov; hasta 200 MB) y `caption` opcional, con tu mismo token.',
@@ -98,7 +101,7 @@ class IssuesSubmit extends Tool
         return [
             'identifier' => $schema->string()->description('Issue id, e.g. "LAM-275".')->required(),
             'summary' => $schema->string()->description('What you did and how to try it, in Spanish.')->required(),
-            'preview_url' => $schema->string()->description('Where a human can try the result (preview, PR, staging).'),
+            'preview_url' => $schema->string()->description('Where a human can try the result (preview, staging). Also kept on the issue as a "probar" link. Designs and other links: issues-resources.'),
             'evidence' => $schema->array()->items($schema->object([
                 'criterion_id' => $schema->integer(),
                 'criterion' => $schema->string(),

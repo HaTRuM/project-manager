@@ -9,6 +9,7 @@ use App\Modules\Agents\Support\AgentQueue;
 use App\Modules\Issues\Mcp\Tools\PresentsBoardIssues;
 use App\Modules\Issues\Models\Comment;
 use App\Modules\Issues\Models\Issue;
+use App\Modules\Issues\Support\IssueLinks;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Review\Models\Delivery;
 use App\Modules\Review\Support\Criteria;
@@ -107,13 +108,15 @@ class IssuesNext extends Tool
                 'url' => url('/issues/'.$identifier),
             ],
             'acceptance_criteria' => Criteria::of($issue),
+            // Where to try it, designs and documents left so far.
+            'links' => IssueLinks::of($issue),
             'appetite' => $issue->appetite,
             // Questions asked on this issue and what the humans answered.
             'questions' => Questions::of($issue),
             'last_review' => ($last = Delivery::query()->where('issue_id', $issue->id)->where('status', Delivery::RETURNED)->latest('id')->first())
                 ? ['returned_by' => $last->decider?->name, 'feedback' => $last->feedback, 'at' => $last->decided_at?->toIso8601String()]
                 : null,
-            'when_done' => 'Trabaja en la rama `branch` (así la PR se enlaza sola y se ve qué tocó; revísalo con issues-changes). Entrega con issues-submit (resumen, enlace de prueba y evidencia por criterio); no la marques como hecha tú.',
+            'when_done' => 'Trabaja en la rama `branch` (así la PR se enlaza sola y se ve qué tocó; revísalo con issues-changes). Deja con issues-resources la URL donde probarlo (kind "probar") y los diseños (kind "diseno") en cuanto los tengas. Entrega con issues-submit (resumen, enlace de prueba y evidencia por criterio); no la marques como hecha tú.',
             'branch' => $branch,
             'plan' => $plan ? ['format' => $plan->format, 'version' => $plan->version, 'content' => mb_substr((string) $plan->content, 0, 20000)] : null,
             'instructions' => [

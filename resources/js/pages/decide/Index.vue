@@ -13,7 +13,8 @@ import IdeasPanel from '@/components/review/IdeasPanel.vue';
 import type { Idea } from '@/components/review/IdeasPanel.vue';
 import QuestionsPanel from '@/components/review/QuestionsPanel.vue';
 import type { Question as QuestionItem } from '@/components/review/QuestionsPanel.vue';
-import type { Delivery } from '@/components/review/types';
+import type { Delivery, WorkLink } from '@/components/review/types';
+import WorkLinks from '@/components/review/WorkLinks.vue';
 import { Button } from '@/components/ui/button';
 
 type Question = {
@@ -26,6 +27,7 @@ type Question = {
 };
 
 type Review = Delivery & {
+    links: WorkLink[];
     issue: { identifier: string; title: string; appetite: string | null };
     changes: {
         files: number;
@@ -373,6 +375,11 @@ const total =
                                     {{ r.changes.collisions }} PR</span
                                 >
                             </Link>
+                            <WorkLinks
+                                v-if="r.links.length"
+                                :links="r.links"
+                                class="mb-3"
+                            />
                             <DeliveryCard
                                 :delivery="r"
                                 :can-decide="can_decide"
