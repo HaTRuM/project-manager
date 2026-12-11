@@ -9,6 +9,8 @@ import {
 } from 'lucide-vue-next';
 import { ref } from 'vue';
 import DeliveryCard from '@/components/review/DeliveryCard.vue';
+import IdeasPanel from '@/components/review/IdeasPanel.vue';
+import type { Idea } from '@/components/review/IdeasPanel.vue';
 import QuestionsPanel from '@/components/review/QuestionsPanel.vue';
 import type { Question as QuestionItem } from '@/components/review/QuestionsPanel.vue';
 import type { Delivery } from '@/components/review/types';
@@ -67,6 +69,7 @@ type Metrics = {
 
 const props = defineProps<{
     questions: Question[];
+    ideas: Idea[];
     reviews: Review[];
     comparisons: Comparison[];
     metrics: Metrics;
@@ -107,7 +110,8 @@ function hours(h: number | null): string {
 const total =
     props.questions.reduce((n, q) => n + Math.max(1, q.items.length), 0) +
     props.reviews.length +
-    props.comparisons.length;
+    props.comparisons.length +
+    props.ideas.length;
 </script>
 
 <template>
@@ -133,7 +137,8 @@ const total =
                     <p class="text-[15px] font-medium">Nada pendiente</p>
                     <p class="mt-1 text-[13px] text-muted-foreground">
                         Aquí llegan las preguntas de los agentes, las entregas
-                        para aprobar o devolver y las variantes para comparar.
+                        para aprobar o devolver, las variantes para comparar y
+                        las ideas nuevas que proponen.
                     </p>
                 </section>
 
@@ -375,6 +380,11 @@ const total =
                         </article>
                     </div>
                 </section>
+                <IdeasPanel
+                    v-if="ideas.length"
+                    :ideas="ideas"
+                    :can-decide="can_decide"
+                />
                 <!-- Quality, not velocity: context, after what needs deciding -->
                 <section
                     class="grid grid-cols-2 gap-2 border-t border-border pt-6 sm:grid-cols-3 lg:grid-cols-5"
