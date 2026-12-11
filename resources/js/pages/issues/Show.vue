@@ -117,6 +117,7 @@ type Issue = {
     priority_label: string;
     estimate: number | null;
     due_date: string | null;
+    client_sees_due_date?: boolean;
     state: { id: number; name: string; type: string; color: string } | null;
     assignee: User | null;
     creator: User | null;
@@ -945,6 +946,7 @@ function fmtBytes(bytes: number | null): string {
                                 :identifier="issue.identifier"
                                 :current="issue.due_date"
                                 :overdue="isOverdue"
+                                :client-sees="issue.client_sees_due_date"
                             />
                             <EstimatePicker
                                 :identifier="issue.identifier"

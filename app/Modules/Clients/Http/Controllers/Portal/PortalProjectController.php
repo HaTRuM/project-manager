@@ -45,6 +45,7 @@ final class PortalProjectController
                 'target_date' => $project->target_date?->toDateString(),
             ],
             'epics' => $epics->values()->map(fn (Issue $e): array => PortalPresenter::taskSummary($e) + [
+                'delivery' => PortalPresenter::delivery($e),
                 'children' => $children[$e->id]->values()->map(fn (Issue $c) => PortalPresenter::taskSummary($c)),
             ]),
             'tasks' => $loose->values()->map(fn (Issue $i) => PortalPresenter::taskSummary($i)),

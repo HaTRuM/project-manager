@@ -59,6 +59,8 @@ final class PortalTaskController
 
         return Inertia::render('portal/Task', [
             'task' => PortalPresenter::task($issue),
+            'delivery' => PortalScope::issues()->where('parent_issue_id', $issue->id)->where('project_id', $issue->project_id)->exists()
+                ? PortalPresenter::delivery($issue) : null,
             'comments' => $comments,
             'deliveries' => $deliveries,
         ]);

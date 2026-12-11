@@ -173,6 +173,7 @@ final class IssueDetailController
                 'priority_label' => ($issue->priority ?? IssuePriority::None)->label(),
                 'estimate' => $issue->estimate,
                 'due_date' => $issue->due_date?->toDateString(),
+                'client_sees_due_date' => $issue->isClientEpic(),
                 'started_at' => $issue->started_at?->toIso8601String(),
                 'completed_at' => $issue->completed_at?->toIso8601String(),
                 'canceled_at' => $issue->canceled_at?->toIso8601String(),

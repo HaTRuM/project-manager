@@ -296,7 +296,7 @@ class IssuesUpdate extends Tool
                 'Parent issue identifier (e.g. "LAM-275") to attach this issue to an epic. '
                 .'Must live in the same workspace. Pass null to detach.'
             ),
-            'due_date' => $schema->string()->description('YYYY-MM-DD.'),
+            'due_date' => $schema->string()->description('YYYY-MM-DD. On an epic (issue with sub-issues) of a client project this is the delivery date THE CLIENT SEES in their portal: set it only when a person has agreed to it.'),
             'labels' => $schema->array()->items($schema->string())->description(
                 'Label names — replaces the current set. They must already exist in the team; unknown '
                 .'names are reported back in `labels_unknown` and are NOT created. Use `labels-ensure` first.'

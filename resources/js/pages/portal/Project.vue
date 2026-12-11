@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { ArrowLeft, Layers } from 'lucide-vue-next';
 import MarkdownContent from '@/components/repo/MarkdownContent.vue';
 import StatusIcon from '@/components/repo/StatusIcon.vue';
+import { longDate } from '@/lib/utils';
 
 type TaskSummary = {
     identifier: string;
@@ -17,7 +18,12 @@ defineProps<{
         description: string | null;
         target_date: string | null;
     };
-    epics: Array<TaskSummary & { children: TaskSummary[] }>;
+    epics: Array<
+        TaskSummary & {
+            children: TaskSummary[];
+            delivery: { date: string; done: boolean } | null;
+        }
+    >;
     tasks: TaskSummary[];
 }>();
 
@@ -36,6 +42,13 @@ function done(children: TaskSummary[]): number {
         <ArrowLeft class="size-3.5" /> Tus proyectos
     </Link>
     <h1 class="mt-2 text-xl font-semibold">{{ project.name }}</h1>
+    <p
+        v-if="project.target_date"
+        class="mt-1 text-[13.5px] text-muted-foreground"
+    >
+        Entrega del proyecto prevista para el
+        {{ longDate(project.target_date) }}
+    </p>
     <div v-if="project.description" class="mt-3 text-[14px]">
         <MarkdownContent :source="project.description" />
     </div>
@@ -62,9 +75,28 @@ function done(children: TaskSummary[]): number {
             :href="`/portal/tareas/${epic.identifier}`"
             class="flex items-center gap-2 border-b border-border bg-muted/40 px-4 py-2.5 hover:bg-muted"
         >
-            <Layers class="size-4 text-primary" />
-            <span class="text-[14px] font-medium">{{ epic.title }}</span>
-            <span class="ml-auto text-[12px] text-muted-foreground"
+            <Layers class="size-4 shrink-0 text-primary" />
+            <span class="min-w-0">
+                <span class="block text-[14px] font-medium">{{
+                    epic.title
+                }}</span>
+                <span
+                    v-if="epic.delivery"
+                    class="block text-[13px]"
+                    :class="
+                        epic.delivery.done
+                            ? 'text-success'
+                            : 'text-muted-foreground'
+                    "
+                    >{{
+                        epic.delivery.done
+                            ? 'Terminado el'
+                            : 'Entrega prevista para el'
+                    }}
+                    {{ longDate(epic.delivery.date) }}</span
+                >
+            </span>
+            <span class="ml-auto shrink-0 text-[12px] text-muted-foreground"
                 >{{ done(epic.children) }} / {{ epic.children.length }}</span
             >
         </Link>

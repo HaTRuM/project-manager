@@ -150,3 +150,46 @@ describe('portal task detail', function () {
         expect(Comment::query()->count())->toBe(0);
     });
 });
+
+describe('épica delivery dates', function () {
+    it('shows the client when each épica is due, and when it was finished', function () {
+        $epic = $this->f['epic'];
+        $url = '/portal/proyectos/web-de-reservas';
+        $this->actingAs($this->f['contact']);
+        $this->get($url)->assertInertia(fn ($p) => $p->where('epics.0.delivery', null));
+
+        $epic->update(['due_date' => '2027-01-15']);
+        $this->get($url)->assertInertia(fn ($p) => $p->where('epics.0.delivery', ['date' => '2027-01-15', 'done' => false]));
+        $this->get("/portal/tareas/{$epic->identifier()}")->assertInertia(fn ($p) => $p->where('delivery.date', '2027-01-15'));
+
+        $epic->update(['workflow_state_id' => $this->f['states']['Done']->id, 'completed_at' => '2027-01-10 10:00:00']);
+        $this->get($url)->assertInertia(fn ($p) => $p->where('epics.0.delivery', ['date' => '2027-01-10', 'done' => true]));
+
+        $epic->update(['workflow_state_id' => $this->f['states']['Canceled']->id]);
+        $this->get($url)->assertInertia(fn ($p) => $p->where('epics.0.delivery', null));
+    });
+
+    it('keeps the dates of single tasks internal', function () {
+        $this->f['child']->update(['due_date' => '2027-02-03']);
+        $this->f['loose']->update(['due_date' => '2027-02-04']);
+        $this->actingAs($this->f['contact']);
+
+        $this->get('/portal/proyectos/web-de-reservas')->assertDontSee('2027-02-03')->assertDontSee('2027-02-04');
+        foreach (['child', 'loose'] as $t) {
+            $this->get("/portal/tareas/{$this->f[$t]->identifier()}")->assertDontSee('2027-02-0')
+                ->assertInertia(fn ($p) => $p->where('delivery', null));
+        }
+    });
+
+    it('tells the team which dates the client sees', function () {
+        app()->instance('current.workspace', $this->f['workspace']);
+        $this->actingAs($this->f['user']);
+        $this->patch("/issues/{$this->f['epic']->identifier()}", ['due_date' => '2027-01-15'])->assertRedirect();
+
+        $this->get('/projects/web-de-reservas/backlog')->assertInertia(fn ($p) => $p
+            ->where('epics.0.due_date', '2027-01-15')->where('epics.0.client_sees_due_date', true));
+        $this->get("/issues/{$this->f['epic']->identifier()}")->assertInertia(fn ($p) => $p->where('issue.client_sees_due_date', true));
+        $this->get("/issues/{$this->f['loose']->identifier()}")->assertInertia(fn ($p) => $p->where('issue.client_sees_due_date', false));
+        $this->get("/issues/{$this->f['internal']->identifier()}")->assertInertia(fn ($p) => $p->where('issue.client_sees_due_date', false));
+    });
+});

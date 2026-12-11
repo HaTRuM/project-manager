@@ -82,6 +82,7 @@ class IssuesCreate extends Tool
             'milestone' => 'nullable|string|max:255',
             'cycle_number' => 'nullable|integer|min:1',
             'estimate' => 'nullable|numeric|min:0',
+            'due_date' => 'nullable|date',
             'parent' => 'nullable|string|regex:/^[A-Za-z]+-\d+$/',
             'labels' => 'nullable|array',
             'labels.*' => 'string|max:64',
@@ -227,6 +228,7 @@ class IssuesCreate extends Tool
                 'cycle_id' => $cycleId,
                 'parent_issue_id' => $parentId,
                 'estimate' => $data['estimate'] ?? null,
+                'due_date' => $data['due_date'] ?? null,
             ]);
         });
 
@@ -315,6 +317,7 @@ class IssuesCreate extends Tool
             ),
             'cycle_number' => $schema->integer()->description('Cycle number for this team.'),
             'estimate' => $schema->number()->description('Story points for Scrum planning (e.g. 1, 2, 3, 5, 8).'),
+            'due_date' => $schema->string()->description('YYYY-MM-DD. On an epic of a client project THE CLIENT SEES it as the delivery date: set it only when a person has agreed to it.'),
             'parent' => $schema->string()->description(
                 'Parent issue identifier (e.g. "LAM-275") to create this issue as a sub-issue / story '
                 .'of an epic. Must live in the same workspace.'

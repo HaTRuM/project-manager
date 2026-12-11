@@ -45,6 +45,24 @@ final class PortalPresenter
         ];
     }
 
+    /**
+     * When an épica is due or was finished. Only for épicas: the dates of
+     * single tasks are the team's own planning and stay internal.
+     *
+     * @return array{date: string, done: bool}|null
+     */
+    public static function delivery(Issue $epic): ?array
+    {
+        $type = $epic->workflowState?->type;
+        if ($type === 'completed' && $epic->completed_at !== null) {
+            return ['date' => $epic->completed_at->toDateString(), 'done' => true];
+        }
+
+        return in_array($type, ['completed', 'canceled'], true) || $epic->due_date === null
+            ? null
+            : ['date' => $epic->due_date->toDateString(), 'done' => false];
+    }
+
     /** @return array<string, mixed> */
     public static function comment(Comment $comment, int $viewerId): array
     {

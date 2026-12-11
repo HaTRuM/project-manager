@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ArrowLeft, GripVertical, Layers } from 'lucide-vue-next';
 import { ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
+import DueDatePicker from '@/components/repo/issues/DueDatePicker.vue';
 import PriorityIcon from '@/components/repo/PriorityIcon.vue';
 import StatusIcon from '@/components/repo/StatusIcon.vue';
 
@@ -16,8 +17,9 @@ type Row = {
     assignee: string | null;
     cycle: { id: number; name: string } | null;
     team_key: string | null;
+    due_date: string | null;
 };
-type Epic = Row & { children: Row[] };
+type Epic = Row & { children: Row[]; client_sees_due_date: boolean };
 
 const props = defineProps<{
     project: { id: number; slug: string; name: string; color: string | null };
@@ -104,6 +106,14 @@ function setSprint(row: Row, e: Event): void {
     );
 }
 
+function isOverdue(row: Row): boolean {
+    // Local YYYY-MM-DD, comparable as text.
+    return (
+        row.due_date !== null &&
+        row.due_date < new Date().toLocaleDateString('sv-SE')
+    );
+}
+
 function points(rows: Row[]): number {
     return rows.reduce((s, r) => s + (r.estimate ?? 0), 0);
 }
@@ -171,8 +181,16 @@ function points(rows: Row[]): number {
                             class="min-w-0 flex-1 text-[13.5px] font-medium"
                             >{{ epic.title }}</span
                         >
+                        <div class="shrink-0">
+                            <DueDatePicker
+                                :identifier="epic.identifier"
+                                :current="epic.due_date"
+                                :overdue="isOverdue(epic)"
+                                :client-sees="epic.client_sees_due_date"
+                            />
+                        </div>
                         <span
-                            class="ml-auto shrink-0 text-[12px] whitespace-nowrap text-muted-foreground"
+                            class="hidden shrink-0 text-[12px] whitespace-nowrap text-muted-foreground sm:inline"
                             >{{ epic.children.length }} tareas ·
                             {{ points(epic.children) }} pts</span
                         >
