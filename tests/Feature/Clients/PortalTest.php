@@ -21,7 +21,7 @@ describe('portal home', function () {
                 ->where('client.name', 'Clínica Ejemplo SL')
                 ->has('projects', 1)
                 ->where('projects.0.slug', 'web-de-reservas')
-                ->where('projects.0.progress.total', 3)
+                ->where('projects.0.progress.total', 2) // the épica is not one more task
             );
     });
 
@@ -53,10 +53,11 @@ describe('portal project backlog', function () {
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('portal/Project')
                 ->where('project.name', 'Web de reservas')
-                ->has('epics', 1)
-                ->where('epics.0.title', 'Reservas online')
-                ->has('epics.0.children', 1)
-                ->where('epics.0.children.0.title', 'Formulario de cita')
+                ->has('areas', 0)
+                ->has('stories', 1)
+                ->where('stories.0.title', 'Reservas online')
+                ->has('stories.0.tasks', 1)
+                ->where('stories.0.tasks.0.title', 'Formulario de cita')
                 ->has('tasks', 1)
                 ->where('tasks.0.title', 'Exportar PDF')
             );
@@ -156,17 +157,24 @@ describe('épica delivery dates', function () {
         $epic = $this->f['epic'];
         $url = '/portal/proyectos/web-de-reservas';
         $this->actingAs($this->f['contact']);
-        $this->get($url)->assertInertia(fn ($p) => $p->where('epics.0.delivery', null));
+        $this->get($url)->assertInertia(fn ($p) => $p->where('stories.0.delivery', null));
 
         $epic->update(['due_date' => '2027-01-15']);
-        $this->get($url)->assertInertia(fn ($p) => $p->where('epics.0.delivery', ['date' => '2027-01-15', 'done' => false]));
-        $this->get("/portal/tareas/{$epic->identifier()}")->assertInertia(fn ($p) => $p->where('delivery.date', '2027-01-15'));
+        $this->get($url)->assertInertia(fn ($p) => $p->where('stories.0.delivery', ['date' => '2027-01-15', 'done' => false]));
+        $this->get("/portal/tareas/{$epic->identifier()}")->assertInertia(fn ($p) => $p->where('group.delivery.date', '2027-01-15'));
 
         $epic->update(['workflow_state_id' => $this->f['states']['Done']->id, 'completed_at' => '2027-01-10 10:00:00']);
-        $this->get($url)->assertInertia(fn ($p) => $p->where('epics.0.delivery', ['date' => '2027-01-10', 'done' => true]));
+        // Closed, but it still has work to do: not finished for the client.
+        $this->get($url)->assertInertia(fn ($p) => $p->where('stories.0.delivery', null)->where('stories.0.status', 'En curso'));
+        $this->f['child']->update(['workflow_state_id' => $this->f['states']['Done']->id]);
+        // All its tasks done but not closed yet: no date still to come.
+        $epic->update(['workflow_state_id' => $this->f['states']['Todo']->id]);
+        $this->get($url)->assertInertia(fn ($p) => $p->where('stories.0.delivery', null)->where('stories.0.status', 'Terminada'));
+        $epic->update(['workflow_state_id' => $this->f['states']['Done']->id]);
+        $this->get($url)->assertInertia(fn ($p) => $p->where('stories.0.delivery', ['date' => '2027-01-10', 'done' => true]));
 
         $epic->update(['workflow_state_id' => $this->f['states']['Canceled']->id]);
-        $this->get($url)->assertInertia(fn ($p) => $p->where('epics.0.delivery', null));
+        $this->get($url)->assertInertia(fn ($p) => $p->where('stories.0.delivery', null));
     });
 
     it('keeps the dates of single tasks internal', function () {
@@ -177,7 +185,7 @@ describe('épica delivery dates', function () {
         $this->get('/portal/proyectos/web-de-reservas')->assertDontSee('2027-02-03')->assertDontSee('2027-02-04');
         foreach (['child', 'loose'] as $t) {
             $this->get("/portal/tareas/{$this->f[$t]->identifier()}")->assertDontSee('2027-02-0')
-                ->assertInertia(fn ($p) => $p->where('delivery', null));
+                ->assertInertia(fn ($p) => $p->where('group', null));
         }
     });
 

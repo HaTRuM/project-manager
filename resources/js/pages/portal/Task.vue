@@ -2,6 +2,8 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ArrowLeft, ExternalLink } from 'lucide-vue-next';
 import { ref } from 'vue';
+import ProgressBar from '@/components/portal/ProgressBar.vue';
+import type { Group, Progress, TaskSummary } from '@/components/portal/types';
 import MarkdownContent from '@/components/repo/MarkdownContent.vue';
 import StatusIcon from '@/components/repo/StatusIcon.vue';
 import MediaGallery from '@/components/review/MediaGallery.vue';
@@ -28,7 +30,11 @@ const props = defineProps<{
     };
     comments: PortalComment[];
     deliveries?: PortalDelivery[];
-    delivery?: { date: string; done: boolean } | null;
+    group:
+        | (Group & {
+              children: Array<TaskSummary & { progress: Progress | null }>;
+          })
+        | null;
 }>();
 
 type PortalDelivery = {
@@ -104,21 +110,56 @@ function submit(): void {
     </div>
     <h1 class="mt-1 text-xl font-semibold">{{ task.title }}</h1>
     <div
-        v-if="task.state"
+        v-if="task.state && !group"
         class="mt-2 inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-[12.5px]"
     >
         <StatusIcon :type="task.state.type" :color="task.state.color" />
         {{ task.state.name }}
     </div>
 
-    <p v-if="delivery" class="mt-3 text-[14px]">
-        {{ delivery.done ? 'Terminado el' : 'Entrega prevista para el' }}
-        {{ longDate(delivery.date) }}
-    </p>
+    <template v-if="group">
+        <p v-if="group.delivery" class="mt-3 text-[14px]">
+            {{
+                group.delivery.done
+                    ? 'Terminado el'
+                    : 'Entrega prevista para el'
+            }}
+            {{ longDate(group.delivery.date) }}
+        </p>
+        <ProgressBar
+            :progress="group.progress"
+            :label="`Progreso de ${task.title}`"
+            class="mt-4"
+            large
+        />
+    </template>
 
     <div v-if="task.description" class="mt-6">
         <MarkdownContent :source="task.description" />
     </div>
+
+    <ul
+        v-if="group?.children.length"
+        class="mt-6 divide-y divide-border rounded-lg border border-border bg-card"
+    >
+        <li v-for="c in group.children" :key="c.identifier">
+            <Link
+                :href="`/portal/tareas/${c.identifier}`"
+                class="flex items-center gap-2.5 px-4 py-2.5 text-[13.5px] hover:bg-accent"
+            >
+                <StatusIcon
+                    v-if="!c.progress"
+                    :type="c.state?.type"
+                    :color="c.state?.color"
+                    class="shrink-0"
+                />
+                <span class="min-w-0 flex-1">{{ c.title }}</span>
+                <span class="shrink-0 text-[12.5px] text-muted-foreground">{{
+                    c.progress ? `${c.progress.percent} %` : c.state?.name
+                }}</span>
+            </Link>
+        </li>
+    </ul>
 
     <section v-if="deliveries?.length" class="mt-8 space-y-4">
         <h2

@@ -3,6 +3,9 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ArrowLeft, Clock, Link2 } from 'lucide-vue-next';
 import { computed } from 'vue';
 import DeckFrame from '@/components/clients/DeckFrame.vue';
+import StoryItem from '@/components/portal/StoryItem.vue';
+import TaskFold from '@/components/portal/TaskFold.vue';
+import type { Story, TaskSummary } from '@/components/portal/types';
 import MarkdownContent from '@/components/repo/MarkdownContent.vue';
 import { formatEuros, PACKAGE_STATUS, vatCents } from '@/lib/money';
 
@@ -13,7 +16,8 @@ type Pkg = {
     price_cents: number;
     lead_time_days: number | null;
     status: 'pending' | 'accepted' | 'rejected';
-    issues: Array<{ identifier: string; title: string }>;
+    stories: Story[];
+    tasks: TaskSummary[];
     requires: Array<{ id: number; title: string; status: string }>;
 };
 
@@ -164,18 +168,25 @@ function date(iso: string): string {
         <div v-if="p.description" class="px-4 pb-2 text-[13.5px]">
             <MarkdownContent :source="p.description" />
         </div>
-        <ul class="border-t border-border px-4 py-2 text-[13.5px]">
-            <li
-                v-for="i in p.issues"
-                :key="i.identifier"
-                class="flex gap-2 py-0.5"
-            >
-                <span class="font-mono text-[12px] text-muted-foreground">{{
-                    i.identifier
-                }}</span>
-                {{ i.title }}
-            </li>
-        </ul>
+        <div
+            v-if="p.stories.length"
+            class="divide-y divide-border border-t border-border"
+        >
+            <StoryItem v-for="(s, si) in p.stories" :key="si" :story="s" />
+        </div>
+        <div v-if="p.tasks.length" class="border-t border-border px-4 py-2">
+            <TaskFold
+                :tasks="p.tasks"
+                :label="
+                    p.stories.length
+                        ? `Otras tareas (${p.tasks.length})`
+                        : p.tasks.length === 1
+                          ? '1 tarea'
+                          : `${p.tasks.length} tareas`
+                "
+                :open="!p.stories.length && p.tasks.length <= 8"
+            />
+        </div>
         <footer
             v-if="offer.open && p.status === 'pending'"
             class="flex justify-end gap-2 border-t border-border px-4 py-2.5"

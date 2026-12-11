@@ -8,6 +8,7 @@ use App\Modules\Clients\Models\Offer;
 use App\Modules\Clients\Models\OfferPackage;
 use App\Modules\Clients\Support\Deck\DeckRenderer;
 use App\Modules\Clients\Support\Deck\Decks;
+use App\Modules\Clients\Support\PackageContents;
 use App\Modules\Clients\Support\PortalScope;
 use App\Modules\Clients\Support\StaffNotifier;
 use App\Modules\Clients\Support\Toast;
@@ -52,6 +53,8 @@ final class PortalOfferController
         $depIds = $o->packages->flatMap(fn (OfferPackage $p) => $p->snapshot['depends_on'] ?? [])->unique()->values();
         $deps = OfferPackage::query()->whereIn('id', $depIds)->get(['id', 'title', 'status'])->keyBy('id');
 
+        $contents = new PackageContents($o);
+
         return Inertia::render('portal/Offer', [
             'deck_url' => Decks::shared($o) !== null ? route('portal.offer.deck', ['number' => $o->number], absolute: false) : null,
             'offer' => [
@@ -61,7 +64,7 @@ final class PortalOfferController
                 'vat_rate' => $o->vat_rate,
                 'valid_until' => $o->valid_until?->toDateString(),
                 'open' => $o->isOpen(),
-                'packages' => $o->packages->map(function (OfferPackage $p) use ($deps): array {
+                'packages' => $o->packages->map(function (OfferPackage $p) use ($deps, $contents): array {
                     $s = $p->snapshot ?? [];
 
                     return [
@@ -72,7 +75,7 @@ final class PortalOfferController
                         'lead_time_days' => $s['lead_time_days'] ?? null,
                         'status' => $p->status,
                         'decided_at' => $p->decided_at?->toIso8601String(),
-                        'issues' => collect($s['issues'] ?? [])->map(fn ($i) => ['identifier' => $i['identifier'], 'title' => $i['title']])->values(),
+                        ...$contents->forClient($p),
                         'requires' => collect($s['depends_on'] ?? [])->map(fn ($id) => $deps->has($id)
                             ? ['id' => $id, 'title' => $deps[$id]->title, 'status' => $deps[$id]->status]
                             : null)->filter()->values(),

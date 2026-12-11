@@ -1,34 +1,40 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ArrowLeft, Layers } from 'lucide-vue-next';
+import { ArrowLeft } from 'lucide-vue-next';
+import { computed } from 'vue';
+import ProgressBar from '@/components/portal/ProgressBar.vue';
+import StoryItem from '@/components/portal/StoryItem.vue';
+import TaskFold from '@/components/portal/TaskFold.vue';
+import type {
+    Group,
+    Progress,
+    Story,
+    TaskSummary,
+} from '@/components/portal/types';
 import MarkdownContent from '@/components/repo/MarkdownContent.vue';
-import StatusIcon from '@/components/repo/StatusIcon.vue';
 import { longDate } from '@/lib/utils';
 
-type TaskSummary = {
-    identifier: string;
-    title: string;
-    state: { name: string; type: string; color: string } | null;
-};
-
-defineProps<{
+const props = defineProps<{
     project: {
         slug: string;
         name: string;
         description: string | null;
         target_date: string | null;
+        progress: Progress;
     };
-    epics: Array<
-        TaskSummary & {
-            children: TaskSummary[];
-            delivery: { date: string; done: boolean } | null;
-        }
-    >;
+    areas: Array<Group & { stories: Story[]; tasks: TaskSummary[] }>;
+    stories: Story[];
     tasks: TaskSummary[];
 }>();
 
-function done(children: TaskSummary[]): number {
-    return children.filter((c) => c.state?.type === 'completed').length;
+const empty = computed(
+    () => !props.areas.length && !props.stories.length && !props.tasks.length,
+);
+// A project nobody has organised yet: its tasks are all there is to see.
+const onlyTasks = computed(() => !props.areas.length && !props.stories.length);
+
+function count(n: number, label: string): string {
+    return n === 1 ? `1 ${label}` : `${n} ${label}s`;
 }
 </script>
 
@@ -42,111 +48,118 @@ function done(children: TaskSummary[]): number {
         <ArrowLeft class="size-3.5" /> Tus proyectos
     </Link>
     <h1 class="mt-2 text-xl font-semibold">{{ project.name }}</h1>
+
+    <div v-if="project.progress.total" class="mt-4" data-test="progress">
+        <ProgressBar
+            :progress="project.progress"
+            :label="`Progreso de ${project.name}`"
+            large
+        />
+        <p class="mt-1.5 text-[13px] text-muted-foreground">
+            {{ project.progress.completed }} de
+            {{ count(project.progress.total, 'tarea') }} terminadas<template
+                v-if="project.target_date"
+                >. Entrega prevista para el
+                {{ longDate(project.target_date) }}</template
+            >
+        </p>
+    </div>
     <p
-        v-if="project.target_date"
+        v-else-if="project.target_date"
         class="mt-1 text-[13.5px] text-muted-foreground"
     >
         Entrega del proyecto prevista para el
         {{ longDate(project.target_date) }}
     </p>
-    <div v-if="project.description" class="mt-3 text-[14px]">
+    <div v-if="project.description" class="mt-4 text-[14px]">
         <MarkdownContent :source="project.description" />
     </div>
 
-    <h2
-        class="mt-8 text-[12px] font-medium tracking-wide text-muted-foreground uppercase"
-    >
-        Backlog
-    </h2>
-
     <div
-        v-if="epics.length === 0 && tasks.length === 0"
-        class="mt-3 rounded-lg border border-dashed border-border p-8 text-center text-[13.5px] text-muted-foreground"
+        v-if="empty"
+        class="mt-8 rounded-lg border border-dashed border-border p-8 text-center text-[13.5px] text-muted-foreground"
     >
         Este proyecto todavía no tiene tareas.
     </div>
 
     <section
-        v-for="epic in epics"
-        :key="epic.identifier"
-        class="mt-3 overflow-hidden rounded-lg border border-border bg-card"
+        v-for="area in areas"
+        :key="area.identifier"
+        class="mt-10"
+        data-test="area"
     >
-        <Link
-            :href="`/portal/tareas/${epic.identifier}`"
-            class="flex items-center gap-2 border-b border-border bg-muted/40 px-4 py-2.5 hover:bg-muted"
-        >
-            <Layers class="size-4 shrink-0 text-primary" />
-            <span class="min-w-0">
-                <span class="block text-[14px] font-medium">{{
-                    epic.title
-                }}</span>
-                <span
-                    v-if="epic.delivery"
-                    class="block text-[13px]"
-                    :class="
-                        epic.delivery.done
-                            ? 'text-success'
-                            : 'text-muted-foreground'
-                    "
-                    >{{
-                        epic.delivery.done
-                            ? 'Terminado el'
-                            : 'Entrega prevista para el'
-                    }}
-                    {{ longDate(epic.delivery.date) }}</span
-                >
-            </span>
-            <span class="ml-auto shrink-0 text-[12px] text-muted-foreground"
-                >{{ done(epic.children) }} / {{ epic.children.length }}</span
-            >
-        </Link>
-        <ul>
-            <li v-for="t in epic.children" :key="t.identifier">
+        <div class="flex items-baseline justify-between gap-3">
+            <h2 class="text-[17px] font-semibold">
                 <Link
-                    :href="`/portal/tareas/${t.identifier}`"
-                    class="flex items-center gap-2.5 px-4 py-2 text-[13.5px] hover:bg-accent"
+                    :href="`/portal/tareas/${area.identifier}`"
+                    class="hover:underline"
+                    >{{ area.title }}</Link
                 >
-                    <StatusIcon
-                        :type="t.state?.type"
-                        :color="t.state?.color"
-                        :title="t.state?.name"
-                    />
-                    <span class="truncate">{{ t.title }}</span>
-                    <span class="ml-auto text-[12px] text-muted-foreground">{{
-                        t.state?.name
-                    }}</span>
-                </Link>
-            </li>
-        </ul>
+            </h2>
+            <span
+                class="shrink-0 text-[13px]"
+                :class="
+                    area.status === 'Terminada'
+                        ? 'text-success'
+                        : 'text-muted-foreground'
+                "
+                >{{ area.status }}</span
+            >
+        </div>
+        <div
+            v-if="area.summary"
+            class="mt-1 max-w-[70ch] text-[14px] text-muted-foreground"
+        >
+            <MarkdownContent :source="area.summary" />
+        </div>
+        <p v-if="area.delivery" class="mt-1 text-[13.5px]">
+            {{
+                area.delivery.done ? 'Terminado el' : 'Entrega prevista para el'
+            }}
+            {{ longDate(area.delivery.date) }}
+        </p>
+        <ProgressBar
+            :progress="area.progress"
+            :label="`Progreso de ${area.title}`"
+            class="mt-2.5"
+        />
+        <div
+            v-if="area.stories.length"
+            class="mt-3 divide-y divide-border rounded-lg border border-border bg-card"
+        >
+            <StoryItem
+                v-for="s in area.stories"
+                :key="s.identifier"
+                :story="s"
+            />
+        </div>
+        <TaskFold
+            :tasks="area.tasks"
+            :label="count(area.tasks.length, 'tarea') + ' más'"
+            class="mt-1"
+        />
     </section>
 
-    <section
-        v-if="tasks.length"
-        class="mt-3 overflow-hidden rounded-lg border border-border bg-card"
-    >
+    <section v-if="stories.length" class="mt-8">
+        <h2 v-if="areas.length" class="mb-3 text-[17px] font-semibold">
+            Además
+        </h2>
         <div
-            v-if="epics.length"
-            class="border-b border-border bg-muted/40 px-4 py-2.5 text-[13px] text-muted-foreground"
+            class="divide-y divide-border rounded-lg border border-border bg-card"
         >
-            Otras tareas
+            <StoryItem v-for="s in stories" :key="s.identifier" :story="s" />
         </div>
-        <ul>
-            <li v-for="t in tasks" :key="t.identifier">
-                <Link
-                    :href="`/portal/tareas/${t.identifier}`"
-                    class="flex items-center gap-2.5 px-4 py-2 text-[13.5px] hover:bg-accent"
-                >
-                    <StatusIcon
-                        :type="t.state?.type"
-                        :color="t.state?.color"
-                        :title="t.state?.name"
-                    />
-                    <span class="truncate">{{ t.title }}</span>
-                    <span class="ml-auto text-[12px] text-muted-foreground">{{
-                        t.state?.name
-                    }}</span>
-                </Link>
-            </li>
-        </ul>
+    </section>
+
+    <section v-if="tasks.length" class="mt-6">
+        <TaskFold
+            :tasks="tasks"
+            :label="
+                onlyTasks
+                    ? count(tasks.length, 'tarea')
+                    : `Otras tareas (${tasks.length})`
+            "
+            :open="onlyTasks"
+        />
     </section>
 </template>

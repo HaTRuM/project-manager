@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * Which accepted packages can be developed, and in what order.
  *
  * A package is `blocked` while any dependency is not accepted or not done;
- * `done` when every task is completed or canceled; otherwise `ready` (or
+ * `done` when every task, its historias' included, is completed or canceled; otherwise `ready` (or
  * `in_progress` once a task has started). Order: dependencies first
  * (topological), then the team's dev_priority, then offer order.
  */
@@ -69,7 +69,7 @@ final class DevelopmentPlan
     {
         $packages = OfferPackage::query()
             ->where('status', OfferPackage::ACCEPTED)
-            ->whereHas('issues', fn ($q) => $q->where('issues.id', $issue->id))
+            ->whereIn('id', PackageCoverage::packageIdsOf($issue->id))
             ->with('dependencies')
             ->get();
 
@@ -95,27 +95,21 @@ final class DevelopmentPlan
             return [];
         }
 
-        $rows = DB::table('offer_package_issue')
-            ->join('issues', 'issues.id', '=', 'offer_package_issue.issue_id')
-            ->join('workflow_states', 'workflow_states.id', '=', 'issues.workflow_state_id')
-            ->whereIn('offer_package_issue.offer_package_id', $packageIds)
-            ->whereNull('issues.deleted_at')
-            ->groupBy('offer_package_issue.offer_package_id')
-            ->get([
-                'offer_package_issue.offer_package_id as pid',
-                DB::raw('COUNT(*) as total'),
-                DB::raw("SUM(CASE WHEN workflow_states.type IN ('completed','canceled') THEN 1 ELSE 0 END) as finished"),
-                DB::raw("SUM(CASE WHEN workflow_states.type = 'completed' THEN 1 ELSE 0 END) as completed"),
-                DB::raw("SUM(CASE WHEN workflow_states.type = 'started' THEN 1 ELSE 0 END) as started"),
-            ]);
-
         $out = [];
-        foreach ($rows as $r) {
-            $out[(int) $r->pid] = [
-                'total' => (int) $r->total,
-                'completed' => (int) $r->completed,
-                'started' => (int) $r->started,
-                'done' => (int) $r->total > 0 && (int) $r->finished === (int) $r->total,
+        foreach (OfferPackage::query()->whereIn('id', $packageIds)->get() as $p) {
+            $types = DB::table('issues')
+                ->join('workflow_states', 'workflow_states.id', '=', 'issues.workflow_state_id')
+                ->whereIn('issues.id', PackageCoverage::leafIds($p))
+                ->pluck('workflow_states.type');
+            if ($types->isEmpty()) {
+                continue;
+            }
+            $count = fn (string ...$t): int => $types->filter(fn (string $type): bool => in_array($type, $t, true))->count();
+            $out[$p->id] = [
+                'total' => $types->count(),
+                'completed' => $count('completed'),
+                'started' => $count('started'),
+                'done' => $count('completed', 'canceled') === $types->count(),
             ];
         }
 

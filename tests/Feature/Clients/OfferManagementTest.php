@@ -86,6 +86,7 @@ describe('tasks in packages', function () {
 
     it('adds the client\'s tasks of a sprint in one go', function () {
         $cycle = Cycle::query()->create(['team_id' => $this->f['team']->id, 'name' => 'Sprint 3', 'number' => 3, 'starts_at' => now(), 'ends_at' => now()->addWeeks(2)]);
+        $this->f['pkgB']->issues()->detach(); // its task is inside the épica
         $this->f['epic']->update(['cycle_id' => $cycle->id]);
         $this->f['internal']->update(['cycle_id' => $cycle->id]);
         $pkg = $this->f['offer']->packages()->create(['title' => 'Sprint 3', 'price_cents' => 300000]);

@@ -207,7 +207,7 @@ class Issue extends Model
 
     public function identifier(): string
     {
-        $team = $this->team()->first();
+        $team = ($this->relationLoaded('team') ? $this->team : null) ?? $this->team()->first();
 
         return $team !== null ? "{$team->key}-{$this->number}" : "ISSUE-{$this->number}";
     }

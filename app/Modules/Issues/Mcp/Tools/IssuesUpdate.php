@@ -10,6 +10,7 @@ use App\Modules\Clients\Support\PackageGate;
 use App\Modules\Cycles\Models\Cycle;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\IssueActivityRecorder;
+use App\Modules\Issues\Support\IssueFamily;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Review\Support\Criteria;
 use App\Modules\Teams\Models\Team;
@@ -170,8 +171,9 @@ class IssuesUpdate extends Tool
                 if ($parent === null) {
                     return Response::error('Parent issue: '.$parentError);
                 }
-                if ($parent->getKey() === $issue->getKey()) {
-                    return Response::error('An issue cannot be its own parent.');
+                $refusal = IssueFamily::parentRefusal($issue, (int) $parent->getKey());
+                if ($refusal !== null) {
+                    return Response::error($refusal);
                 }
                 $changes['parent_issue_id'] = $parent->getKey();
             }

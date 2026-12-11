@@ -75,6 +75,7 @@ class IssuesCreate extends Tool
             'team_key' => 'required|string|max:16',
             'title' => 'required|string|max:500',
             'description' => 'nullable|string',
+            'client_summary' => 'nullable|string|max:20000',
             'priority' => 'nullable|integer|min:0|max:4',
             'state' => 'nullable|string|max:64',
             'assignee' => 'nullable|string|max:255',
@@ -219,6 +220,7 @@ class IssuesCreate extends Tool
                 'number' => $next,
                 'title' => $data['title'],
                 'description' => $description,
+                'client_summary' => $data['client_summary'] ?? null,
                 'workflow_state_id' => $stateId,
                 'priority' => $data['priority'] ?? 0,
                 'assignee_user_id' => $assigneeId,
@@ -305,6 +307,7 @@ class IssuesCreate extends Tool
             'description' => $schema->string()->description(
                 'Markdown description. Acceptance criteria are appended to it automatically.'
             ),
+            'client_summary' => $schema->string()->description('What the CLIENT reads about it in their portal and offers: plain language, what they get. The description stays internal.'),
             'priority' => $schema->integer()->description('0=No priority, 1=Urgent, 2=High, 3=Medium, 4=Low.'),
             'state' => $schema->string()->description('State name (e.g. "Todo", "In Progress"). Defaults to first state.'),
             'assignee' => $schema->string()->description(

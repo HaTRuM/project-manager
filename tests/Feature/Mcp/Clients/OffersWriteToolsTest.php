@@ -131,6 +131,7 @@ describe('offers-update', function () {
 
 describe('offers-packages', function () {
     it('adds a package with tasks and a dependency, priced in Spanish euros', function () {
+        $this->f['child']->update(['parent_issue_id' => null]);
         $body = offerTool($this->f['user'], OffersPackagesAdd::class, [
             'offer' => '2026-001', 'title' => 'Reservas', 'price' => '1.250,50', 'lead_time_days' => 15,
             'issues' => ['ENG-1'], 'depends_on' => ['Citas online'],
@@ -199,6 +200,7 @@ describe('offers-packages', function () {
     });
 
     it('fills a package with the client\'s tasks of the current sprint', function () {
+        $this->f['child']->update(['parent_issue_id' => null]);
         $cycle = Cycle::query()->create(['team_id' => $this->f['team']->id, 'name' => 'Sprint 3', 'number' => 3, 'starts_at' => now()->subDay(), 'ends_at' => now()->addWeek()]);
         foreach (['epic', 'child', 'foreign', 'internal'] as $k) {
             $this->f[$k]->update(['cycle_id' => $cycle->id]);

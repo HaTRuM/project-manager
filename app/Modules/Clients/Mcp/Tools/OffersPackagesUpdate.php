@@ -155,9 +155,9 @@ class OffersPackagesUpdate extends Tool
             'price' => $schema->string()->description('Euros before VAT: "1250", "1.250,50".'),
             'description' => $schema->string(),
             'lead_time_days' => $schema->integer(),
-            'issues' => $schema->array()->items($schema->string())->description('Replace all tasks: "ENG-12" or title words. [] empties it.'),
-            'add_issues' => $schema->array()->items($schema->string())->description('Tasks to add.'),
-            'remove_issues' => $schema->array()->items($schema->string())->description('Tasks to take out.'),
+            'issues' => $schema->array()->items($schema->string())->description('Replace all: historias (preferred: a whole historia brings its tasks and the client reads its client_summary) or tasks. "ENG-12" or title words. [] empties it.'),
+            'add_issues' => $schema->array()->items($schema->string())->description('Historias or tasks to add.'),
+            'remove_issues' => $schema->array()->items($schema->string())->description('Historias or tasks to take out.'),
             'depends_on' => $schema->array()->items($schema->string())->description('Replace all dependencies: title, position in this offer, or "2026-001 Title". [] removes them.'),
             'workspace_slug' => $schema->string(),
         ];

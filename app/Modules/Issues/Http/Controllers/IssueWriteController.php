@@ -7,6 +7,7 @@ namespace App\Modules\Issues\Http\Controllers;
 use App\Modules\Clients\Support\PackageGate;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Issues\Support\IssueActivityRecorder;
+use App\Modules\Issues\Support\IssueFamily;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\WorkflowState;
 use App\Modules\Workspaces\Models\Workspace;
@@ -123,7 +124,10 @@ final class IssueWriteController
         ], [], ['parent_issue_id' => 'épica']);
 
         if (array_key_exists('parent_issue_id', $data) && $data['parent_issue_id'] !== null) {
-            $this->ensureValidParent($issue, (int) $data['parent_issue_id']);
+            $refusal = IssueFamily::parentRefusal($issue, (int) $data['parent_issue_id']);
+            if ($refusal !== null) {
+                throw ValidationException::withMessages(['parent_issue_id' => $refusal]);
+            }
         }
 
         $labels = $data['labels'] ?? null;
@@ -264,38 +268,5 @@ final class IssueWriteController
         }
 
         return $w;
-    }
-
-    /**
-     * An épica (parent) must be another live issue of the same workspace,
-     * and never one of the issue's own descendants.
-     */
-    private function ensureValidParent(Issue $issue, int $parentId): void
-    {
-        $fail = fn (string $msg) => throw ValidationException::withMessages(['parent_issue_id' => $msg]);
-
-        if ($parentId === (int) $issue->id) {
-            $fail('Una tarea no puede ser su propia épica.');
-        }
-
-        $parent = Issue::query()->withoutGlobalScopes()
-            ->where('workspace_id', $issue->workspace_id)
-            ->whereNull('deleted_at')
-            ->find($parentId);
-        if ($parent === null) {
-            $fail('Esa épica no existe en este espacio de trabajo.');
-        }
-
-        // Walk up from the new parent: reaching this issue means a cycle.
-        $seen = [];
-        $cursor = $parent;
-        while ($cursor !== null && ! isset($seen[$cursor->id])) {
-            if ((int) $cursor->id === (int) $issue->id) {
-                $fail('Esa tarea ya cuelga de esta; no puede ser su épica.');
-            }
-            $seen[$cursor->id] = true;
-            $cursor = $cursor->parent_issue_id === null ? null
-                : Issue::query()->withoutGlobalScopes()->find($cursor->parent_issue_id);
-        }
     }
 }

@@ -204,6 +204,11 @@ final class Ideas
         ];
     }
 
+    public static function storyLabel(Team $team): Label
+    {
+        return self::label($team, self::STORY_LABEL);
+    }
+
     private static function label(Team $team, string $name): Label
     {
         return Label::query()->firstOrCreate(['team_id' => $team->id, 'name' => $name], ['color' => Palette::STATE_TRIAGE]);

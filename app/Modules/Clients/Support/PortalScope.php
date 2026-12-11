@@ -6,8 +6,8 @@ namespace App\Modules\Clients\Support;
 
 use App\Modules\Clients\Models\Client;
 use App\Modules\Issues\Models\Issue;
+use App\Modules\Issues\Support\WorkTree;
 use App\Modules\Projects\Models\Project;
-use App\Modules\Review\Support\Ideas;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -39,20 +39,21 @@ final class PortalScope
             ->whereNull('deleted_at');
     }
 
-    /** @return Builder<Issue> */
+    /** @return Builder<Issue> never variants nor ideas nobody accepted */
     public static function issues(): Builder
     {
-        return Issue::query()->withoutGlobalScopes()
-            ->where('workspace_id', self::client()->workspace_id)
-            ->whereIn('project_id', self::projects()->select('id'))
-            ->whereNull('archived_at')
-            ->whereNull('deleted_at')
-            // Variants are internal trials: the client sees the intent only.
-            ->whereNull('variant_label')
-            // Ideas are internal until someone accepts them; discarded ones stay internal.
-            ->whereNot(fn ($q) => $q
-                ->whereHas('labels', fn ($l) => $l->withoutGlobalScopes()->where('name', Ideas::LABEL))
-                ->whereHas('workflowState', fn ($w) => $w->whereIn('type', ['triage', 'canceled'])));
+        return WorkTree::presentable(Issue::query()->withoutGlobalScopes())
+            ->where('issues.workspace_id', self::client()->workspace_id)
+            ->whereIn('issues.project_id', self::projects()->select('id'));
+    }
+
+    /** The client's work, structured. */
+    public static function tree(?int $projectId = null): WorkTree
+    {
+        return new WorkTree(self::issues()
+            ->when($projectId !== null, fn ($q) => $q->where('issues.project_id', $projectId))
+            ->with(WorkTree::relations())
+            ->orderBy('sort_order')->orderBy('number')->get());
     }
 
     public static function issueByIdentifier(string $identifier): Issue
