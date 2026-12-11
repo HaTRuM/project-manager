@@ -1,25 +1,21 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { FolderKanban } from 'lucide-vue-next';
+import ProgressBar from '@/components/portal/ProgressBar.vue';
+import type { Progress } from '@/components/portal/types';
 
 type PortalProject = {
     slug: string;
     name: string;
     color: string | null;
     target_date: string | null;
-    progress: { total: number; completed: number };
+    progress: Progress;
 };
 
 defineProps<{
     client: { name: string };
     projects: PortalProject[];
 }>();
-
-function percent(p: PortalProject): number {
-    return p.progress.total === 0
-        ? 0
-        : Math.round((p.progress.completed / p.progress.total) * 100);
-}
 
 function formatDate(iso: string): string {
     return new Date(iso).toLocaleDateString('es-ES', {
@@ -59,12 +55,11 @@ function formatDate(iso: string): string {
                     />
                     <span class="text-[14px] font-medium">{{ p.name }}</span>
                 </div>
-                <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div
-                        class="h-full rounded-full bg-primary"
-                        :style="{ width: `${percent(p)}%` }"
-                    />
-                </div>
+                <ProgressBar
+                    :progress="p.progress"
+                    :label="`Progreso de ${p.name}`"
+                    class="mt-3"
+                />
                 <div
                     class="mt-2 flex justify-between text-[12px] text-muted-foreground"
                 >

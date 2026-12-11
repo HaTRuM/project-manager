@@ -22,6 +22,7 @@ use App\Modules\Issues\Mcp\Tools\IssuesTransition;
 use App\Modules\Issues\Mcp\Tools\IssuesUpdate;
 use App\Modules\Issues\Mcp\Tools\LabelsEnsure;
 use App\Modules\Issues\Mcp\Tools\LabelsList;
+use App\Modules\Issues\Mcp\Tools\StoriesSave;
 
 final class IssuesModuleManifest implements ModuleManifest, ProvidesMcpTools
 {
@@ -77,6 +78,7 @@ final class IssuesModuleManifest implements ModuleManifest, ProvidesMcpTools
             BoardIssue::class,
             IssuesCreate::class,
             IssuesUpdate::class,
+            StoriesSave::class,
             IssuesTransition::class,
             IssuesStart::class,
             IssuesArchive::class,

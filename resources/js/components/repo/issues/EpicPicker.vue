@@ -32,14 +32,14 @@ function change(e: Event): void {
         class="flex items-center gap-2 rounded-md px-1 py-1 text-[13px] hover:bg-accent"
     >
         <Layers class="size-3.5 shrink-0 text-muted-foreground" />
-        <span class="sr-only">Épica</span>
+        <span class="sr-only">Épica o historia</span>
         <select
             class="min-w-0 flex-1 truncate bg-transparent outline-none"
             :class="current ? 'text-foreground' : 'text-muted-foreground'"
             :value="current?.id ?? ''"
             @change="change"
         >
-            <option value="">Sin épica</option>
+            <option value="">Sin épica ni historia</option>
             <option
                 v-if="current && !candidates.some((c) => c.id === current?.id)"
                 :value="current.id"

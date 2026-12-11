@@ -96,7 +96,7 @@ class OffersPackagesAdd extends Tool
             'price' => $schema->string()->description('Euros before VAT: "1250", "1.250,50".')->required(),
             'description' => $schema->string()->description('What the package includes (markdown).'),
             'lead_time_days' => $schema->integer()->description('Delivery time in days.'),
-            'issues' => $schema->array()->items($schema->string())->description('Tasks of the client\'s projects: "ENG-12" or title words.'),
+            'issues' => $schema->array()->items($schema->string())->description('Historias (preferred: a whole historia brings its tasks, and the client reads its client_summary) or tasks of the client\'s projects: "ENG-12" or title words.'),
             'depends_on' => $schema->array()->items($schema->string())->description('Packages that must be done first: title, position in this offer, or "2026-001 Title".'),
             'workspace_slug' => $schema->string(),
         ];

@@ -26,7 +26,8 @@ final class OfferSender
 
         $this->assertSendable($offer);
 
-        DB::transaction(function () use ($offer): void {
+        $contents = new PackageContents($offer);
+        DB::transaction(function () use ($offer, $contents): void {
             foreach ($offer->packages as $p) {
                 $p->update(['snapshot' => [
                     'title' => $p->title,
@@ -36,6 +37,7 @@ final class OfferSender
                     'lead_time_days' => $p->lead_time_days,
                     'issues' => $p->issues->map(fn ($i) => ['id' => $i->id, 'identifier' => $i->identifier(), 'title' => $i->title])->values()->all(),
                     'depends_on' => $p->dependencies->pluck('id')->all(),
+                    ...$contents->freeze($p),
                 ]]);
             }
             $offer->update(['status' => Offer::SENT, 'sent_at' => now()]);

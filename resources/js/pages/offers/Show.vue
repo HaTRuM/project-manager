@@ -19,6 +19,16 @@ type IssueRef = {
     title: string;
     state: { type: string; color: string; name?: string } | null;
 };
+type PkgTask = IssueRef & { attached: boolean };
+type PkgStory = PkgTask & {
+    summary: string | null;
+    area: string | null;
+    whole: boolean;
+    of: number;
+    can_include: boolean;
+    progress: { total: number; completed: number; percent: number };
+    tasks: PkgTask[];
+};
 type Pkg = {
     id: number;
     title: string;
@@ -28,6 +38,8 @@ type Pkg = {
     status: 'pending' | 'accepted' | 'rejected';
     depends_on: number[];
     issues: IssueRef[];
+    stories: PkgStory[];
+    tasks: PkgTask[];
 };
 
 const props = defineProps<{
@@ -59,7 +71,14 @@ const props = defineProps<{
         shared_version: number | null;
         shared_url: string | null;
     } | null;
-    candidates: Array<IssueRef & { project: string | null; taken: boolean }>;
+    candidates: Array<
+        IssueRef & {
+            project: string | null;
+            taken: boolean;
+            kind: 'story' | 'task';
+            tasks: number;
+        }
+    >;
     client_packages: Array<{
         id: number;
         title: string;
@@ -120,6 +139,10 @@ watch(
 );
 
 const free = computed(() => props.candidates.filter((c) => !c.taken));
+const freeStories = computed(() =>
+    free.value.filter((c) => c.kind === 'story'),
+);
+const freeTasks = computed(() => free.value.filter((c) => c.kind === 'task'));
 const pkgTitle = (id: number) =>
     props.client_packages.find((p) => p.id === id)?.title ?? `#${id}`;
 
@@ -146,6 +169,23 @@ function removePackage(p: Pkg): void {
 
 function setIssues(p: Pkg, ids: number[]): void {
     router.put(`${base}/packages/${p.id}/issues`, { issue_ids: ids }, opts);
+}
+
+function without(p: Pkg, ids: number[]): void {
+    setIssues(
+        p,
+        p.issues.map((x) => x.id).filter((id) => !ids.includes(id)),
+    );
+}
+
+// The whole historia instead of the tasks picked from it.
+function includeWhole(p: Pkg, s: PkgStory): void {
+    setIssues(p, [...p.issues.map((x) => x.id), s.id]);
+}
+
+// What to take out so the historia leaves the package.
+function storyIds(s: PkgStory): number[] {
+    return [s, ...s.tasks].filter((x) => x.attached).map((x) => x.id);
 }
 
 function setDeps(p: Pkg, ids: number[]): void {
@@ -546,48 +586,139 @@ function pick(e: Event): number {
                         </select>
                     </div>
 
-                    <!-- Tasks -->
-                    <ul class="border-t border-border px-4 py-2 text-[13px]">
-                        <li
-                            v-for="i in p.issues"
-                            :key="i.id"
-                            class="flex items-center gap-2 py-0.5"
-                        >
-                            <StatusIcon
-                                :type="i.state?.type"
-                                :color="i.state?.color"
-                                :title="i.state?.name"
-                            />
-                            <Link
-                                :href="`/issues/${i.identifier}`"
-                                class="font-mono text-[12px] text-muted-foreground hover:underline"
-                                >{{ i.identifier }}</Link
-                            >
-                            <span class="truncate">{{ i.title }}</span>
+                    <!-- What it includes, as the client will read it -->
+                    <div
+                        v-for="s in p.stories"
+                        :key="s.id"
+                        class="border-t border-border px-4 py-2.5 text-[13px]"
+                        data-test="package-story"
+                    >
+                        <div class="flex items-start gap-2">
+                            <div class="min-w-0 flex-1">
+                                <Link
+                                    :href="`/issues/${s.identifier}`"
+                                    class="text-[13.5px] font-medium hover:underline"
+                                    >{{ s.title }}</Link
+                                >
+                                <p
+                                    v-if="s.summary"
+                                    class="mt-0.5 line-clamp-2 text-muted-foreground"
+                                >
+                                    {{ s.summary }}
+                                </p>
+                                <p v-else class="mt-0.5 text-warning">
+                                    Sin resumen para el cliente: solo verá el
+                                    título.
+                                </p>
+                            </div>
                             <button
-                                v-if="draft"
+                                v-if="draft && s.can_include"
                                 type="button"
-                                class="ml-auto text-muted-foreground hover:text-foreground"
-                                :aria-label="`Quitar ${i.identifier}`"
-                                @click="
-                                    setIssues(
-                                        p,
-                                        p.issues
-                                            .filter((x) => x.id !== i.id)
-                                            .map((x) => x.id),
-                                    )
-                                "
+                                class="shrink-0 rounded px-1.5 py-0.5 text-[12px] text-primary hover:bg-accent"
+                                @click="includeWhole(p, s)"
+                            >
+                                Incluir entera
+                            </button>
+                            <button
+                                v-if="draft && storyIds(s).length"
+                                type="button"
+                                class="shrink-0 p-0.5 text-muted-foreground hover:text-foreground"
+                                :aria-label="`Quitar «${s.title}»`"
+                                @click="without(p, storyIds(s))"
                             >
                                 <X class="size-3.5" />
                             </button>
-                        </li>
-                        <li
-                            v-if="!p.issues.length"
-                            class="py-1 text-muted-foreground"
+                        </div>
+                        <details v-if="s.tasks.length" class="mt-1">
+                            <summary
+                                class="cursor-pointer text-[12.5px] text-muted-foreground hover:text-foreground"
+                            >
+                                {{
+                                    s.whole || s.tasks.length >= s.of
+                                        ? `${s.tasks.length} ${s.tasks.length === 1 ? 'tarea' : 'tareas'}`
+                                        : `Incluye ${s.tasks.length} de sus ${s.of} tareas`
+                                }}, {{ s.progress.percent }} % hecho
+                            </summary>
+                            <ul class="mt-1">
+                                <li
+                                    v-for="i in s.tasks"
+                                    :key="i.id"
+                                    class="flex items-center gap-2 py-0.5"
+                                >
+                                    <StatusIcon
+                                        :type="i.state?.type"
+                                        :color="i.state?.color"
+                                        :title="i.state?.name"
+                                    />
+                                    <Link
+                                        :href="`/issues/${i.identifier}`"
+                                        class="shrink-0 font-mono text-[12px] text-muted-foreground hover:underline"
+                                        >{{ i.identifier }}</Link
+                                    >
+                                    <span class="min-w-0 truncate">{{
+                                        i.title
+                                    }}</span>
+                                    <button
+                                        v-if="draft && i.attached"
+                                        type="button"
+                                        class="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
+                                        :aria-label="`Quitar ${i.identifier}`"
+                                        @click="without(p, [i.id])"
+                                    >
+                                        <X class="size-3.5" />
+                                    </button>
+                                </li>
+                            </ul>
+                        </details>
+                    </div>
+                    <details
+                        v-if="p.tasks.length"
+                        class="border-t border-border px-4 py-2 text-[13px]"
+                        :open="!p.stories.length"
+                    >
+                        <summary
+                            class="cursor-pointer text-[12.5px] text-muted-foreground hover:text-foreground"
                         >
-                            Sin tareas todavía.
-                        </li>
-                    </ul>
+                            {{ p.stories.length ? 'Otras tareas' : 'Tareas' }}
+                            ({{ p.tasks.length }})
+                        </summary>
+                        <ul class="mt-1">
+                            <li
+                                v-for="i in p.tasks"
+                                :key="i.id"
+                                class="flex items-center gap-2 py-0.5"
+                            >
+                                <StatusIcon
+                                    :type="i.state?.type"
+                                    :color="i.state?.color"
+                                    :title="i.state?.name"
+                                />
+                                <Link
+                                    :href="`/issues/${i.identifier}`"
+                                    class="shrink-0 font-mono text-[12px] text-muted-foreground hover:underline"
+                                    >{{ i.identifier }}</Link
+                                >
+                                <span class="min-w-0 truncate">{{
+                                    i.title
+                                }}</span>
+                                <button
+                                    v-if="draft && i.attached"
+                                    type="button"
+                                    class="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
+                                    :aria-label="`Quitar ${i.identifier}`"
+                                    @click="without(p, [i.id])"
+                                >
+                                    <X class="size-3.5" />
+                                </button>
+                            </li>
+                        </ul>
+                    </details>
+                    <p
+                        v-if="!p.stories.length && !p.tasks.length"
+                        class="border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground"
+                    >
+                        Sin historias ni tareas todavía.
+                    </p>
                     <div
                         v-if="draft"
                         class="flex flex-wrap gap-2 border-t border-border px-4 py-2"
@@ -606,14 +737,33 @@ function pick(e: Event): number {
                             <option value="">
                                 {{
                                     free.length
-                                        ? '+ Añadir tarea…'
-                                        : 'No quedan tareas libres de este cliente'
+                                        ? '+ Añadir historia o tarea…'
+                                        : 'No queda trabajo libre de este cliente'
                                 }}
                             </option>
-                            <option v-for="c in free" :key="c.id" :value="c.id">
-                                {{ c.identifier }} · {{ c.title
-                                }}{{ c.project ? ` (${c.project})` : '' }}
-                            </option>
+                            <optgroup
+                                v-if="freeStories.length"
+                                label="Historias"
+                            >
+                                <option
+                                    v-for="c in freeStories"
+                                    :key="c.id"
+                                    :value="c.id"
+                                >
+                                    {{ c.title }} ({{ c.tasks }}
+                                    {{ c.tasks === 1 ? 'tarea' : 'tareas' }})
+                                </option>
+                            </optgroup>
+                            <optgroup v-if="freeTasks.length" label="Tareas">
+                                <option
+                                    v-for="c in freeTasks"
+                                    :key="c.id"
+                                    :value="c.id"
+                                >
+                                    {{ c.identifier }} {{ c.title
+                                    }}{{ c.project ? ` (${c.project})` : '' }}
+                                </option>
+                            </optgroup>
                         </select>
                         <select
                             v-if="cycles.length"

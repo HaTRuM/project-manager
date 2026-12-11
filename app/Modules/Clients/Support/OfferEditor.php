@@ -7,6 +7,7 @@ namespace App\Modules\Clients\Support;
 use App\Modules\Clients\Models\Offer;
 use App\Modules\Clients\Models\OfferPackage;
 use App\Modules\Cycles\Models\Cycle;
+use App\Modules\Issues\Support\IssueFamily;
 use App\Modules\Workspaces\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -107,8 +108,11 @@ final class OfferEditor
     /** @param list<int> $issueIds The package's whole task list. */
     public function setIssues(OfferPackage $package, array $issueIds): void
     {
-        PackageRules::ensureIssuesAvailable($package, $issueIds);
-        $package->issues()->sync($issueIds);
+        // Only what comes in: moving tasks between historias may leave an overlap
+        // with another package, and that must not block editing this one.
+        $now = $package->issues()->pluck('issues.id')->map(fn ($v) => (int) $v)->all();
+        PackageRules::ensureIssuesAvailable($package, array_values(array_diff($issueIds, $now)));
+        $package->issues()->sync(PackageCoverage::compact($issueIds));
     }
 
     /**
@@ -120,8 +124,14 @@ final class OfferEditor
     public function changeIssues(OfferPackage $package, array $add, array $remove): void
     {
         PackageRules::ensureIssuesAvailable($package, $add);
-        $package->issues()->syncWithoutDetaching($add);
-        $package->issues()->detach($remove);
+        $now = $package->issues()->pluck('issues.id')->map(fn ($v) => (int) $v)->all();
+        $inside = IssueFamily::below(array_diff($now, $remove));
+        if (array_diff(array_intersect($remove, array_keys($inside)), $now) !== []) {
+            throw ValidationException::withMessages([
+                'issue_ids' => 'Alguna de esas tareas está en el paquete porque su historia está entera. Quita la historia y añade solo las tareas que quieras.',
+            ]);
+        }
+        $package->issues()->sync(PackageCoverage::compact(array_values(array_diff([...$now, ...$add], $remove))));
     }
 
     /** @param list<int> $packageIds The packages it depends on (whole list). */
@@ -144,14 +154,11 @@ final class OfferEditor
             ->where('issues.cycle_id', $cycle->id)
             ->where('projects.client_id', $offer->client_id)
             ->whereNull('issues.deleted_at')
-            ->whereNotIn('issues.id', DB::table('offer_package_issue')
-                ->join('offer_packages', 'offer_packages.id', '=', 'offer_package_issue.offer_package_id')
-                ->where('offer_packages.status', '!=', OfferPackage::REJECTED)
-                ->where('offer_packages.id', '!=', $package->id)
-                ->select('offer_package_issue.issue_id'))
             ->pluck('issues.id')->map(fn ($v) => (int) $v)->all();
 
-        $package->issues()->syncWithoutDetaching($ids);
+        $ids = array_values(array_diff($ids, array_keys(PackageCoverage::conflicts($package, $ids))));
+        $now = $package->issues()->pluck('issues.id')->map(fn ($v) => (int) $v)->all();
+        $package->issues()->sync(PackageCoverage::compact(array_values(array_unique([...$now, ...$ids]))));
 
         return count($ids);
     }

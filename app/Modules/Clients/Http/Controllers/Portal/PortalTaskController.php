@@ -9,6 +9,8 @@ use App\Modules\Clients\Support\PortalScope;
 use App\Modules\Clients\Support\StaffNotifier;
 use App\Modules\Clients\Support\Toast;
 use App\Modules\Issues\Models\Comment;
+use App\Modules\Issues\Models\Issue;
+use App\Modules\Issues\Support\WorkTree;
 use App\Modules\Review\Models\Delivery;
 use App\Modules\Review\Support\EvidenceMedia;
 use Illuminate\Http\RedirectResponse;
@@ -57,10 +59,17 @@ final class PortalTaskController
                 'client_note' => $d->client_note,
             ])->values();
 
+        $tree = PortalScope::tree($issue->project_id);
+        $below = $tree->children($issue);
+
         return Inertia::render('portal/Task', [
             'task' => PortalPresenter::task($issue),
-            'delivery' => PortalScope::issues()->where('parent_issue_id', $issue->id)->where('project_id', $issue->project_id)->exists()
-                ? PortalPresenter::delivery($issue) : null,
+            // Only for historias and épicas: how far it is and what is inside.
+            'group' => $tree->isTask($tree->find($issue->id) ?? $issue) ? null : PortalPresenter::group($tree, $issue) + [
+                'children' => $below->map(fn (Issue $c): array => PortalPresenter::taskSummary($c) + [
+                    'progress' => $tree->isTask($c) ? null : WorkTree::progress($tree->leaves($c)),
+                ]),
+            ],
             'comments' => $comments,
             'deliveries' => $deliveries,
         ]);

@@ -7,6 +7,7 @@ namespace App\Modules\Clients\Mcp\Tools;
 use App\Core\Mcp\ResolvesWorkspace;
 use App\Modules\Clients\Models\OfferPackage;
 use App\Modules\Clients\Support\DevelopmentPlan;
+use App\Modules\Clients\Support\PackageCoverage;
 use App\Modules\Issues\Models\Issue;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Validator;
@@ -47,13 +48,14 @@ class OffersGet extends Tool
             'client' => fn ($q) => $q->withoutGlobalScopes(),
             'project' => fn ($q) => $q->withoutGlobalScopes(),
             'packages.dependencies',
-            'packages.issues.workflowState',
         ]);
 
         $plan = app(DevelopmentPlan::class)->forWorkspace($workspace)->keyBy('id');
 
         $packages = $offer->packages->map(function (OfferPackage $p) use ($plan): array {
             $planRow = $plan->get($p->id);
+            $tasks = Issue::query()->withoutGlobalScopes()->with('workflowState')->whereIn('id', PackageCoverage::leafIds($p))->get()
+                ->map(fn (Issue $i): string => (string) $i->workflowState?->type);
 
             return [
                 'id' => $p->id,
@@ -63,10 +65,7 @@ class OffersGet extends Tool
                 'status' => $p->status,
                 'decided_at' => $p->decided_at?->toDateString(),
                 'depends_on' => $p->dependencies->pluck('title')->values()->all(),
-                'tasks' => [
-                    'total' => $p->issues->whereNull('deleted_at')->count(),
-                    'completed' => $p->issues->filter(fn (Issue $i): bool => $i->deleted_at === null && $i->workflowState?->type === 'completed')->count(),
-                ],
+                'tasks' => ['total' => $tasks->count(), 'completed' => $tasks->filter(fn (string $type): bool => $type === 'completed')->count()],
                 'plan_status' => $planRow['status'] ?? null,
                 'blocked_reason' => $planRow === null ? null : $this->blockedReason($planRow['blocked_by']),
             ];

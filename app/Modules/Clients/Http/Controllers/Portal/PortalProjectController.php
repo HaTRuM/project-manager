@@ -7,12 +7,14 @@ namespace App\Modules\Clients\Http\Controllers\Portal;
 use App\Modules\Clients\Support\PortalPresenter;
 use App\Modules\Clients\Support\PortalScope;
 use App\Modules\Issues\Models\Issue;
+use App\Modules\Issues\Support\WorkTree;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Product backlog as the client sees it: épicas (issues with children)
- * with their tasks, then loose tasks, in backlog order.
+ * The project as the client sees it: épicas with their historias, each with
+ * its summary and progress; tasks stay folded inside (see WorkTree).
  */
 final class PortalProjectController
 {
@@ -20,20 +22,11 @@ final class PortalProjectController
     {
         $project = PortalScope::projects()->where('slug', $slug)->firstOrFail(['id', 'name', 'slug', 'color', 'icon', 'description', 'target_date']);
 
-        $issues = PortalScope::issues()
-            ->where('project_id', $project->id)
-            ->with(['team' => fn ($q) => $q->withoutGlobalScopes(), 'workflowState'])
-            ->orderBy('sort_order')
-            ->orderBy('number')
-            ->get();
-
-        $ids = $issues->pluck('id')->all();
-        $children = $issues->filter(fn (Issue $i) => $i->parent_issue_id !== null && in_array($i->parent_issue_id, $ids, true))
-            ->groupBy('parent_issue_id');
-
-        $epics = $issues->filter(fn (Issue $i) => $children->has($i->id));
-        $loose = $issues->filter(fn (Issue $i) => ! $children->has($i->id)
-            && ($i->parent_issue_id === null || ! in_array($i->parent_issue_id, $ids, true)));
+        $tree = PortalScope::tree($project->id);
+        $tasks = fn (Collection $issues) => $issues->filter(fn (Issue $i) => $tree->isTask($i))->values()
+            ->map(fn (Issue $i) => PortalPresenter::taskSummary($i));
+        $stories = fn (Collection $issues) => $issues->filter(fn (Issue $i) => $tree->isStory($i))->values()
+            ->map(fn (Issue $i) => PortalPresenter::group($tree, $i) + ['tasks' => $tasks($tree->children($i))]);
 
         return Inertia::render('portal/Project', [
             'project' => [
@@ -43,12 +36,15 @@ final class PortalProjectController
                 'icon' => $project->icon,
                 'description' => $project->description,
                 'target_date' => $project->target_date?->toDateString(),
+                'progress' => WorkTree::progress($tree->leaves()),
             ],
-            'epics' => $epics->values()->map(fn (Issue $e): array => PortalPresenter::taskSummary($e) + [
-                'delivery' => PortalPresenter::delivery($e),
-                'children' => $children[$e->id]->values()->map(fn (Issue $c) => PortalPresenter::taskSummary($c)),
+            'areas' => $tree->areas()->map(fn (Issue $a): array => PortalPresenter::group($tree, $a) + [
+                'stories' => $stories($tree->children($a)),
+                'tasks' => $tasks($tree->children($a)),
             ]),
-            'tasks' => $loose->values()->map(fn (Issue $i) => PortalPresenter::taskSummary($i)),
+            // Straight under the project: historias without épica, and loose tasks.
+            'stories' => $stories($tree->roots()),
+            'tasks' => $tasks($tree->roots()),
         ]);
     }
 }

@@ -19,7 +19,12 @@ type Row = {
     team_key: string | null;
     due_date: string | null;
 };
-type Epic = Row & { children: Row[]; client_sees_due_date: boolean };
+type Epic = Row & {
+    children: Row[];
+    client_sees_due_date: boolean;
+    area: string | null;
+    is_area: boolean;
+};
 
 const props = defineProps<{
     project: { id: number; slug: string; name: string; color: string | null };
@@ -177,9 +182,13 @@ function points(rows: Row[]): number {
                             class="shrink-0 font-mono text-[12px] whitespace-nowrap text-muted-foreground hover:underline"
                             >{{ epic.identifier }}</Link
                         >
-                        <span
-                            class="min-w-0 flex-1 text-[13.5px] font-medium"
-                            >{{ epic.title }}</span
+                        <span class="min-w-0 flex-1 text-[13.5px] font-medium"
+                            >{{ epic.title }}
+                            <span
+                                v-if="epic.area"
+                                class="block text-[12px] font-normal text-muted-foreground"
+                                >En {{ epic.area }}</span
+                            ></span
                         >
                         <div class="shrink-0">
                             <DueDatePicker
@@ -190,6 +199,7 @@ function points(rows: Row[]): number {
                             />
                         </div>
                         <span
+                            v-if="epic.children.length || !epic.is_area"
                             class="hidden shrink-0 text-[12px] whitespace-nowrap text-muted-foreground sm:inline"
                             >{{ epic.children.length }} tareas ·
                             {{ points(epic.children) }} pts</span
@@ -261,7 +271,7 @@ function points(rows: Row[]): number {
                     v-if="epics.length"
                     class="border-b border-border bg-muted/40 px-3 py-2 text-[13px] text-muted-foreground"
                 >
-                    Tareas sin épica
+                    Tareas sin épica ni historia
                 </header>
                 <ul>
                     <li

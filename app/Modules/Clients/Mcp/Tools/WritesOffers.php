@@ -6,6 +6,8 @@ namespace App\Modules\Clients\Mcp\Tools;
 
 use App\Modules\Clients\Models\Offer;
 use App\Modules\Clients\Models\OfferPackage;
+use App\Modules\Clients\Support\PackageContents;
+use App\Modules\Clients\Support\PackageCoverage;
 use App\Modules\Issues\Models\Issue;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Workspaces\Models\Workspace;
@@ -211,6 +213,7 @@ trait WritesOffers
             'packages.dependencies.offer' => fn ($q) => $q->withoutGlobalScopes(),
         ]);
 
+        $contents = new PackageContents($offer);
         $subtotal = (int) $offer->packages->sum('price_cents');
         $vat = (int) $offer->packages->sum(fn (OfferPackage $p) => $p->vatCents($offer->vat_rate));
 
@@ -236,6 +239,16 @@ trait WritesOffers
                     ? $d->title
                     : "{$d->offer->number} {$d->title}")->values()->all(),
                 'issues' => $p->issues->whereNull('deleted_at')->map(fn (Issue $i): string => $this->issueKey($i))->values()->all(),
+                // How the client reads it.
+                'stories' => array_map(fn (array $s): array => [
+                    'identifier' => $s['identifier'],
+                    'title' => $s['title'],
+                    'client_summary' => $s['summary'],
+                    'whole' => $s['whole'],
+                    'tasks' => count($s['tasks']),
+                    'tasks_in_story' => $s['of'],
+                ], $contents->forTeam($p)['stories']),
+                'task_count' => count(PackageCoverage::leafIds($p)),
             ])->all(),
             'totals' => ['subtotal_cents' => $subtotal, 'vat_cents' => $vat, 'total_cents' => $subtotal + $vat],
             'url' => '/offers/'.$offer->id,
@@ -249,7 +262,11 @@ trait WritesOffers
         if ($package['lead_time_days']) {
             $bits[] = "{$package['lead_time_days']} días";
         }
-        $n = count($package['issues']);
+        $stories = count($package['stories']);
+        if ($stories > 0) {
+            $bits[] = $stories === 1 ? '1 historia' : "{$stories} historias";
+        }
+        $n = $package['task_count'];
         $bits[] = $n === 1 ? '1 tarea' : "{$n} tareas";
         if ($package['depends_on'] !== []) {
             $bits[] = 'depende de '.implode(', ', $package['depends_on']);

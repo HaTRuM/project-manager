@@ -39,14 +39,8 @@ final class PackageRules
             ]);
         }
 
-        $taken = DB::table('offer_package_issue')
-            ->join('offer_packages', 'offer_packages.id', '=', 'offer_package_issue.offer_package_id')
-            ->whereIn('offer_package_issue.issue_id', $issueIds)
-            ->where('offer_packages.id', '!=', $package->id)
-            ->where('offer_packages.status', '!=', OfferPackage::REJECTED)
-            ->pluck('offer_packages.title')
-            ->unique()
-            ->values();
+        // Also through a historia: its tasks go wherever it goes.
+        $taken = collect(PackageCoverage::conflicts($package, $issueIds))->flatten()->unique()->values();
 
         if ($taken->isNotEmpty()) {
             throw ValidationException::withMessages([

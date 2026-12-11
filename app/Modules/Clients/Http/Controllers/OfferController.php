@@ -10,16 +10,19 @@ use App\Modules\Clients\Models\OfferPackage;
 use App\Modules\Clients\Support\Deck\Decks;
 use App\Modules\Clients\Support\OfferEditor;
 use App\Modules\Clients\Support\OfferSender;
+use App\Modules\Clients\Support\PackageContents;
+use App\Modules\Clients\Support\PackageCoverage;
 use App\Modules\Clients\Support\PackageRules;
 use App\Modules\Clients\Support\StaffAccess;
 use App\Modules\Clients\Support\Toast;
 use App\Modules\Cycles\Models\Cycle;
 use App\Modules\Issues\Models\Issue;
+use App\Modules\Issues\Support\IssueFamily;
+use App\Modules\Issues\Support\WorkTree;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Workspaces\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -82,23 +85,24 @@ final class OfferController
 
         // Tasks of the client's projects that can still go into a package.
         $projectIds = Project::query()->withoutGlobalScopes()->where('workspace_id', $ws->id)->where('client_id', $o->client_id)->pluck('id');
-        $taken = DB::table('offer_package_issue')
-            ->join('offer_packages', 'offer_packages.id', '=', 'offer_package_issue.offer_package_id')
-            ->where('offer_packages.status', '!=', OfferPackage::REJECTED)
-            ->pluck('offer_package_issue.issue_id', 'offer_package_issue.issue_id');
-        $candidates = Issue::query()->withoutGlobalScopes()
-            ->whereIn('project_id', $projectIds)->whereNull('deleted_at')->whereNull('archived_at')
-            ->with(['team', 'workflowState', 'project:id,name'])
-            ->orderBy('project_id')->orderBy('number')
-            ->get()
-            ->map(fn (Issue $i) => [
-                'id' => $i->id,
-                'identifier' => $i->identifier(),
-                'title' => $i->title,
-                'project' => $i->project?->name,
-                'state' => $i->workflowState ? ['type' => $i->workflowState->type, 'color' => $i->workflowState->color] : null,
-                'taken' => $taken->has($i->id),
-            ]);
+        // Taken by a package, or inside or above something that is.
+        $attached = array_keys(PackageCoverage::attachedElsewhere(null, (int) $o->client_id));
+        $taken = array_flip([...$attached, ...array_keys(IssueFamily::below($attached)), ...collect($attached)->flatMap(fn (int $id) => IssueFamily::above($id))->all()]);
+        $tree = new WorkTree(WorkTree::presentable(Issue::query()->withoutGlobalScopes())
+            ->whereIn('project_id', $projectIds)
+            ->with([...WorkTree::relations(), 'project:id,name'])
+            ->orderBy('project_id')->orderBy('number')->get());
+        $candidates = $tree->all()->map(fn (Issue $i) => [
+            'id' => $i->id,
+            'identifier' => $i->identifier(),
+            'title' => $i->title,
+            'project' => $i->project?->name,
+            'state' => $i->workflowState ? ['type' => $i->workflowState->type, 'color' => $i->workflowState->color] : null,
+            'taken' => isset($taken[$i->id]),
+            'kind' => $tree->isTask($i) ? 'task' : 'story',
+            'tasks' => $tree->isTask($i) ? 0 : $tree->leaves($i)->reject(fn (Issue $l) => $l->id === $i->id)->count(),
+        ]);
+        $contents = new PackageContents($o);
 
         $otherPackages = OfferPackage::query()
             ->whereHas('offer', fn ($q) => $q->withoutGlobalScopes()->where('workspace_id', $ws->id)->where('client_id', $o->client_id))
@@ -126,6 +130,7 @@ final class OfferController
                     'status' => $p->status,
                     'decided_at' => $p->decided_at?->toIso8601String(),
                     'depends_on' => $p->dependencies->pluck('id')->values()->all(),
+                    ...$contents->forTeam($p),
                     'issues' => $p->issues->map(fn (Issue $i) => [
                         'id' => $i->id,
                         'identifier' => $i->identifier(),

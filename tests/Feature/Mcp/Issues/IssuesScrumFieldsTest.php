@@ -174,5 +174,5 @@ it('refuses to make an issue its own parent', function () {
         'identifier' => 'ENG-'.$issue->number,
         'parent' => 'ENG-'.$issue->number,
         'skip_plan' => true,
-    ])->assertHasErrors(['its own parent']);
+    ])->assertHasErrors(['no puede ser su propia épica']);
 });
