@@ -6,12 +6,15 @@ namespace App\Modules\Clients\Http\Controllers\Portal;
 
 use App\Modules\Clients\Models\Offer;
 use App\Modules\Clients\Models\OfferPackage;
+use App\Modules\Clients\Support\Deck\DeckRenderer;
+use App\Modules\Clients\Support\Deck\Decks;
 use App\Modules\Clients\Support\PortalScope;
 use App\Modules\Clients\Support\StaffNotifier;
 use App\Modules\Clients\Support\Toast;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -50,6 +53,7 @@ final class PortalOfferController
         $deps = OfferPackage::query()->whereIn('id', $depIds)->get(['id', 'title', 'status'])->keyBy('id');
 
         return Inertia::render('portal/Offer', [
+            'deck_url' => Decks::shared($o) !== null ? route('portal.offer.deck', ['number' => $o->number], absolute: false) : null,
             'offer' => [
                 'number' => $o->number,
                 'title' => $o->title,
@@ -76,6 +80,12 @@ final class PortalOfferController
                 })->values(),
             ],
         ]);
+    }
+
+    /** The version of the presentation a teammate chose to show. */
+    public function deck(string $number): HttpResponse
+    {
+        return DeckRenderer::respond(Decks::shared($this->offer($number)) ?? throw new NotFoundHttpException);
     }
 
     public function accept(Request $request, string $number, int $package): RedirectResponse
