@@ -145,6 +145,18 @@ class Issue extends Model
         return $this->hasMany(Comment::class)->orderBy('created_at');
     }
 
+    /**
+     * Is this an épica the client sees in their portal? Then its due_date is
+     * the delivery date shown to them. Variants are internal trials, so an
+     * intent with only variants is not one.
+     */
+    public function isClientEpic(): bool
+    {
+        return $this->project?->client_id !== null
+            && $this->children()->where('project_id', $this->project_id)
+                ->whereNull('variant_label')->whereNull('archived_at')->exists();
+    }
+
     public function labels(): BelongsToMany
     {
         return $this->belongsToMany(Label::class, 'issue_labels');

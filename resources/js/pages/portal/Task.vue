@@ -6,7 +6,7 @@ import MarkdownContent from '@/components/repo/MarkdownContent.vue';
 import StatusIcon from '@/components/repo/StatusIcon.vue';
 import MediaGallery from '@/components/review/MediaGallery.vue';
 import type { EvidenceMedia } from '@/components/review/types';
-import { relativeTime } from '@/lib/utils';
+import { longDate, relativeTime } from '@/lib/utils';
 
 type PortalComment = {
     id: number;
@@ -28,6 +28,7 @@ const props = defineProps<{
     };
     comments: PortalComment[];
     deliveries?: PortalDelivery[];
+    delivery?: { date: string; done: boolean } | null;
 }>();
 
 type PortalDelivery = {
@@ -109,6 +110,11 @@ function submit(): void {
         <StatusIcon :type="task.state.type" :color="task.state.color" />
         {{ task.state.name }}
     </div>
+
+    <p v-if="delivery" class="mt-3 text-[14px]">
+        {{ delivery.done ? 'Terminado el' : 'Entrega prevista para el' }}
+        {{ longDate(delivery.date) }}
+    </p>
 
     <div v-if="task.description" class="mt-6">
         <MarkdownContent :source="task.description" />

@@ -49,6 +49,7 @@ final class ProductBacklogController
             'assignee' => $i->assignee?->name,
             'cycle' => $i->cycle ? ['id' => $i->cycle->id, 'name' => $i->cycle->name] : null,
             'team_key' => $i->team?->key,
+            'due_date' => $i->due_date?->toDateString(),
         ];
 
         $teamIds = $issues->pluck('team_id')->unique()->values();
@@ -56,7 +57,11 @@ final class ProductBacklogController
         return Inertia::render('projects/Backlog', [
             'project' => ['id' => $project->id, 'slug' => $project->slug, 'name' => $project->name, 'color' => $project->color],
             'epics' => $issues->filter(fn (Issue $i) => $children->has($i->id))->values()
-                ->map(fn (Issue $e) => $row($e) + ['children' => $children[$e->id]->values()->map($row)]),
+                ->map(fn (Issue $e) => $row($e) + [
+                    'children' => $children[$e->id]->values()->map($row),
+                    // The client sees the date of their épicas (Issue::isClientEpic).
+                    'client_sees_due_date' => $project->client_id !== null && $children[$e->id]->contains(fn (Issue $c) => $c->variant_label === null),
+                ]),
             'tasks' => $issues->filter(fn (Issue $i) => ! $children->has($i->id)
                 && ($i->parent_issue_id === null || ! in_array($i->parent_issue_id, $ids, true)))
                 ->values()->map($row),
